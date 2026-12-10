@@ -105,7 +105,6 @@ export default function OurTeam() {
   useEffect(() => {
     const previous = document.title
     document.title = "Meet Our Team | Green Impact Innovators"
-    window.scrollTo(0, 0)
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const timer = reduce
       ? 0
