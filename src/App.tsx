@@ -73,7 +73,7 @@ function App() {
   return (
     <BrowserRouter>
       <SmoothScrollProvider>
-        <div className="md:mt-25 max-sm:-mt-8 min-h-screen bg-linear-to-b from-slate-50/10 to-white">
+        <div className="min-h-screen bg-linear-to-b from-slate-50/10 to-white">
           <Navbar />
           <main>
             <Suspense fallback={<SectionFallback />}>
