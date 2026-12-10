@@ -1,0 +1,24 @@
+.team-hero { position: relative; min-height: max(100svh, 640px); overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(ellipse 45% 40% at 50% 60%, #d6edd0, transparent), #f9f9f7; }
+.team-centre { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 1rem;
+  width: min(32rem, 90%); text-align: center; }
+.team-word-area { height: 6rem; display: grid; place-items: center; }
+.team-word { border: 1px solid #4f772d66; padding: 0 .6rem; line-height: 1.4; font-size: clamp(2.5rem, 6vw, 4rem); }
+.team-word-0 { font-family: "Dancing Script", cursive; color: #4f772d; }
+.team-word-1 { font-family: Fraunces, serif; font-weight: 900; color: #1a4d2e; }
+.team-word-2 { font-family: "Pixelify Sans", monospace; color: #9a6b00; }
+.team-card { position: absolute; aspect-ratio: 4/5; border-radius: 1rem; overflow: hidden; box-shadow: 0 18px 30px #1a4d2e33;
+  animation: team-float 6s ease-in-out infinite; }
+.team-card img { width: 100%; height: 100%; object-fit: cover; object-position: 75% 50%; }
+button.team-card { cursor: pointer; z-index: 1; transition: scale .2s; }
+button.team-card:hover, button.team-card:focus-visible { scale: 1.07; }
+.team-filler { display: grid; place-items: center; font-size: 2.5rem; background: linear-gradient(150deg, #cfe8b8, #7fb069); }
+.team-prop { position: absolute; z-index: 1; pointer-events: none; animation: team-float 7s ease-in-out infinite; }
+@keyframes team-float { 50% { translate: 0 -10px; } }
+@media (max-width: 767px) {
+  .team-hero { display: flex; flex-direction: column; justify-content: center; gap: 2rem; padding: 6rem 0 5rem; }
+  .team-cards { display: flex; gap: 1rem; overflow-x: auto; width: 100%; padding: 1rem; }
+  .team-card { position: relative; left: auto !important; top: auto !important; width: 9rem !important; flex: none; }
+  .team-prop { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .team-card, .team-prop { animation: none; } }
