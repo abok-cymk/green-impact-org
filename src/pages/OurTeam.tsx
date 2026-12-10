@@ -65,6 +65,7 @@ function Profile({ member }: { member: TeamMember }) {
   return (
     <div className="grid gap-10 md:grid-cols-[2fr_3fr]">
       <AppImage
+        key={member.id}
         src={member.fullPhoto}
         alt={member.name}
         className="w-full rounded-3xl object-cover"
@@ -74,7 +75,7 @@ function Profile({ member }: { member: TeamMember }) {
           <div key={label} className="py-4">
             <dt className="text-sm text-slate-500">{label}</dt>
             <dd className="text-lg">
-              {value ?? <span className="text-slate-400">To be added</span>}
+              {value || <span className="text-slate-400">To be added</span>}
             </dd>
           </div>
         ))}
@@ -233,7 +234,7 @@ export default function OurTeam() {
             </div>
           </>
         ) : (
-          <Profile member={selected} />
+          <Profile key={selected.id} member={selected} />
         )}
       </section>
     </>
