@@ -55,9 +55,9 @@ export const team: TeamMember[] = [
     role: "Communication & Digital Lead",
     linkedinName: "",
     linkedinUrl: "",
-    background: "",
-    contribution: "",
-    highlights: [""],
+    background: "Hospitality Management (Specialization in Food Production) ",
+    contribution: "Lead digital storytelling, brand communications, and content creation across our platforms—translating GII’s grassroots climate work  into engaging campaigns, educational videos, and visual reports that connect our local impact with global audiences, schools, and partners.",
+    highlights: ["Combining formal computer proficiency with Hospitality Management and Food Production expertise to drive GII’s digital communications and champion safe, sustainable food systems."],
     fullPhoto: "team/full_photo/binge_full.jpeg"
   },
     {

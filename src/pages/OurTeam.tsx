@@ -8,24 +8,43 @@ import { AppImage } from "@/components/ui/AppImage"
 const words = ["Green", "Impact", "Innovators"]
 // [left %, top %, width %, tilt deg]
 const slots = [
-  [5, 8, 11, -9], [27, 9, 9, -4], [67, 7, 8, 3], [84, 8, 11, 9], [3, 48, 11, -7],
-  [18, 30, 8, 3], [75, 33, 8, 5], [86, 49, 11, 10], [20, 65, 7.5, -4],
+  [5, 8, 11, -9],
+  [27, 9, 9, -4],
+  [67, 7, 8, 3],
+  [84, 8, 11, 9],
+  [3, 48, 11, -7],
+  [18, 30, 8, 3],
+  [75, 33, 8, 5],
+  //   [86, 49, 11, 10], [20, 65, 7.5, -4],
 ]
 // Emoji stand-ins until real 3D prop images are ready: [icon, left %, top %, size rem]
 const props = [
-  ["🪴", 12, 70, 5], ["🎄", 79, 62, 4], ["🍃", 23, 24, 3],
-  ["🥉", 5, 90, 2.5], ["🥈", 20, 92, 2.5], ["♻️", 38, 90, 2],
-  ["🌱", 60, 91, 2.5], ["🌿", 77, 89, 3], ["🍃", 92, 91, 2.5],
+  ["🪴", 12, 70, 5],
+  ["🎄", 79, 62, 4],
+  ["🍃", 23, 24, 3],
+  ["🥉", 5, 90, 2.5],
+  ["🥈", 20, 92, 2.5],
+  ["♻️", 38, 90, 2],
+  ["🌱", 60, 91, 2.5],
+  ["🌿", 77, 89, 3],
+  ["🍃", 92, 91, 2.5],
 ]
+
+const DEFAULT_ID = "ambrose"
 
 function Profile({ member }: { member: TeamMember }) {
   const linkedin = member.linkedinUrl ? (
-    <a className="underline text-brand-green" href={member.linkedinUrl} target="_blank" rel="noreferrer">
+    <a
+      className="text-brand-green underline"
+      href={member.linkedinUrl}
+      target="_blank"
+      rel="noreferrer"
+    >
       {member.linkedinName ?? "View profile"}
     </a>
   ) : undefined
 
-    // Drops blank entries such as [""]
+  // Drops blank entries such as [""]
   const highlights = member.highlights?.filter((item) => item.trim())
   const highlightList = highlights?.length ? (
     <ul className="list-disc space-y-1 pl-5">
@@ -45,12 +64,18 @@ function Profile({ member }: { member: TeamMember }) {
   ] as const
   return (
     <div className="grid gap-10 md:grid-cols-[2fr_3fr]">
-      <AppImage src={member.fullPhoto} alt={member.name} className="w-full rounded-3xl object-cover" />
+      <AppImage
+        src={member.fullPhoto}
+        alt={member.name}
+        className="w-full rounded-3xl object-cover"
+      />
       <dl className="divide-y divide-slate-200">
         {rows.map(([label, value]) => (
           <div key={label} className="py-4">
             <dt className="text-sm text-slate-500">{label}</dt>
-            <dd className="text-lg">{value ?? <span className="text-slate-400">To be added</span>}</dd>
+            <dd className="text-lg">
+              {value ?? <span className="text-slate-400">To be added</span>}
+            </dd>
           </div>
         ))}
       </dl>
@@ -62,11 +87,17 @@ export default function OurTeam() {
   const [params, setParams] = useSearchParams()
   const [word, setWord] = useState(0)
   const [query, setQuery] = useState("")
-  const [loaded, setLoaded] = useState<string[]>([])
+  const [loaded, setLoaded] = useState<string[]>([DEFAULT_ID])
   const [step, setStep] = useState(0)
   const profileRef = useRef<HTMLElement>(null)
-  const selected = team.find((m) => m.id === params.get("member"))
-  const loading = !!selected && !loaded.includes(selected.id)
+
+  const memberParam = params.get("member")
+  const selected =
+    team.find((m) => m.id === memberParam) ??
+    team.find((m) => m.id === DEFAULT_ID) ??
+    team[0]
+  const loading = !loaded.includes(selected.id)
+
   const matches = (m: TeamMember) =>
     `${m.name} ${m.role}`.toLowerCase().includes(query.trim().toLowerCase())
 
@@ -75,16 +106,17 @@ export default function OurTeam() {
     document.title = "Meet Our Team | Green Impact Innovators"
     window.scrollTo(0, 0)
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    const timer = reduce ? 0 : window.setInterval(() => setWord((w) => (w + 1) % words.length), 1000)
+    const timer = reduce
+      ? 0
+      : window.setInterval(() => setWord((w) => (w + 1) % words.length), 1000)
     return () => {
       window.clearInterval(timer)
       document.title = previous
     }
   }, [])
 
-  useEffect(() => {
-    if (!selected) return
-    profileRef.current?.scrollIntoView({ behavior: "smooth" })
+   useEffect(() => {
+    if (memberParam) profileRef.current?.scrollIntoView({ behavior: "smooth" })
     if (!loading) return
     setStep(0)
     const a = window.setTimeout(() => setStep(1), 400)
@@ -93,7 +125,7 @@ export default function OurTeam() {
       window.clearTimeout(a)
       window.clearTimeout(b)
     }
-  }, [selected, loading])
+  }, [memberParam, selected, loading])
 
   const open = (id: string) => {
     setParams({ member: id }, { preventScrollReset: true })
@@ -111,18 +143,47 @@ export default function OurTeam() {
         <div className="team-cards">
           {slots.map(([x, y, w, r], i) => {
             const m = team[i]
-            const style = { left: `${x}%`, top: `${y}%`, width: `${w}%`, rotate: `${r}deg`, animationDelay: `${-i * 0.7}s` }
+            const style = {
+              left: `${x}%`,
+              top: `${y}%`,
+              width: `${w}%`,
+              rotate: `${r}deg`,
+              animationDelay: `${-i * 0.7}s`,
+            }
             return m ? (
-              <button key={m.id} className="team-card" style={{ ...style, opacity: matches(m) ? 1 : 0.2 }} onClick={() => open(m.id)} aria-label={`View ${m.name}’s profile`}>
-                <AppImage key={m.id} src={m.photo} alt={m.name} priority/>
+              <button
+                key={m.id}
+                className="team-card"
+                style={{ ...style, opacity: matches(m) ? 1 : 0.2 }}
+                onClick={() => open(m.id)}
+                aria-label={`View ${m.name}’s profile`}
+              >
+                <AppImage key={m.id} src={m.photo} alt={m.name} priority />
               </button>
             ) : (
-              <div key={i} className="team-card team-filler" style={style} aria-hidden>🌿</div>
+              <div
+                key={i}
+                className="team-card team-filler"
+                style={style}
+                aria-hidden
+              >
+                🌿
+              </div>
             )
           })}
         </div>
         {props.map(([icon, x, y, size], i) => (
-          <span key={i} aria-hidden className="team-prop" style={{ left: `${x}%`, top: `${y}%`, fontSize: `${size}rem`, animationDelay: `${-i}s` }}>
+          <span
+            key={i}
+            aria-hidden
+            className="team-prop"
+            style={{
+              left: `${x}%`,
+              top: `${y}%`,
+              fontSize: `${size}rem`,
+              animationDelay: `${-i}s`,
+            }}
+          >
             {icon}
           </span>
         ))}
@@ -132,8 +193,13 @@ export default function OurTeam() {
             <span className={`team-word team-word-${word}`}>{words[word]}</span>
           </div>
           <h1 className="text-3xl md:text-4xl">Meet our team</h1>
-          <p className="text-slate-500">The Green Impact Innovators growing school forest gardens.</p>
-          <button className="rounded-full bg-white px-5 py-2 text-sm font-medium shadow-sm" onClick={() => open(team[0].id)}>
+          <p className="text-slate-500">
+            The Green Impact Innovators growing school forest gardens.
+          </p>
+          <button
+            className="rounded-full bg-white px-5 py-2 text-sm font-medium shadow-sm"
+            onClick={() => open(team[0].id)}
+          >
             Explore
           </button>
           <input
@@ -147,14 +213,16 @@ export default function OurTeam() {
               if (e.key === "Enter" && hit) open(hit.id)
             }}
           />
-          {!team.some(matches) && <p role="status">No teammate matches. Try a first name or a role.</p>}
+          {!team.some(matches) && (
+            <p role="status">
+              No teammate matches. Try a first name or a role.
+            </p>
+          )}
         </div>
       </section>
 
-      <section ref={profileRef} className="mx-auto min-h-[60vh] max-w-6xl scroll-mt-24 px-6 py-16" aria-live="polite">
-        {!selected ? (
-          <p className="text-center text-slate-500">Choose a photo above to read a teammate’s profile.</p>
-        ) : loading ? (
+    <section ref={profileRef} className="mx-auto max-w-6xl scroll-mt-24 px-6 py-16" aria-live="polite">
+        {loading ? (
           <>
             <p className="mb-6">{step ? `Building ${selected.name.split(" ")[0]}’s profile…` : "Fetching profile…"}</p>
             <div className="grid gap-10 md:grid-cols-[2fr_3fr]">
