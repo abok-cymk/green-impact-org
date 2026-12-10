@@ -5,12 +5,13 @@ import { cn } from '@/lib/utils';
 import { AppImage } from '../ui/AppImage';
 
 const navLinks = [
-  { name: 'Mission & Vision', href: '#mission-vision'},
-  { name: 'Problem', href: '#problem' },
-  { name: 'Solution', href: '#solution' },
-  { name: 'Impact', href: '#impact' },
-  { name: 'Community', href: '#community'},
-  { name: 'Awards', href: '#awards' },
+  { name: 'Mission & Vision', href: '/#mission-vision'},
+  { name: 'Problem', href: '/#problem' },
+  { name: 'Solution', href: '/#solution' },
+  { name: 'Impact', href: '/#impact' },
+  { name: 'Community', href: '/#community'},
+  { name: 'Awards', href: '/#awards' },
+  { name: 'Our Team', href: '/our_team' },
 ];
 
 export function Navbar() {
@@ -34,7 +35,7 @@ export function Navbar() {
     >
       <div className="mx-auto max-w-7xl px-6 flex items-center justify-between">
         {/* Logo */}
-        <a href="#" className="flex items-center gap-2 group">
+        <a href="/" className="flex items-center gap-2 group">
           {/* <div className="h-8 w-8 rounded-full bg-brand-green flex items-center justify-center text-white font-bold text-sm">
             GII
           </div>
@@ -49,7 +50,7 @@ export function Navbar() {
         </a>
 
         {/* Desktop Nav */}
-        <nav className="hidden sm:flex items-center gap-8">
+        <nav className="hidden lg:flex items-center gap-8">
           {navLinks.map((link) => (
             <a
               key={link.name}
@@ -60,7 +61,7 @@ export function Navbar() {
             </a>
           ))}
           <a
-            href="#support"
+            href="/#support"
             className="inline-flex items-center justify-center rounded-full bg-brand-green px-5 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-lime transition-colors"
           >
             Support Us
@@ -69,7 +70,7 @@ export function Navbar() {
 
         {/* Mobile Toggle */}
         <button
-          className="sm:hidden p-2 text-slate-900"
+          className="lg:hidden p-2 text-slate-900"
           onClick={() => setIsMobileOpen(!isMobileOpen)}
           aria-label="Toggle menu"
         >
@@ -84,7 +85,7 @@ export function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="sm:hidden bg-white border-b border-slate-200 overflow-hidden"
+            className="lg:hidden bg-white border-b border-slate-200 overflow-hidden"
           >
             <div className="px-6 py-4 flex flex-col gap-4">
               {navLinks.map((link) => (
@@ -114,7 +115,7 @@ export function Navbar() {
                 </a>
               ))}
               <a
-                href="#support"
+                href="/#support"
                 onClick={(e) => {
                   const href = (e.currentTarget as HTMLAnchorElement).getAttribute('href');
                   if (href && href.startsWith('#') && href.length > 1) {

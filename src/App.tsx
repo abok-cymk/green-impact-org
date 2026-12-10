@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react"
+import { lazy, Suspense, useEffect } from "react"
+import { BrowserRouter, Routes, Route } from "react-router-dom"
 import { Navbar } from "@/components/layout/Navbar"
 import { Hero } from "@/sections/Hero"
 import { SmoothScrollProvider } from "@/components/layout/SmoothScrollProvider"
@@ -27,12 +28,24 @@ function SectionFallback() {
   )
 }
 
-function App() {
+const OurTeam = lazy(() => import("@/pages/OurTeam"))
+
+function Home() {
+  // Lazy sections mount late, so retry until a /#section target exists
+  useEffect(() => {
+    const id = window.location.hash.slice(1)
+    if (!id) return
+    let tries = 0
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(id)
+      if (el) el.scrollIntoView()
+      if (el || ++tries > 30) window.clearInterval(timer)
+    }, 100)
+    return () => window.clearInterval(timer)
+  }, [])
+
   return (
-    <SmoothScrollProvider>
-      <div className="min-h-screen bg-linear-to-b from-slate-50/50 to-white">
-        <Navbar />
-        <main>
+    <>
           <Hero />
           <MissionVision
             vision={missionVision.vision}
@@ -52,10 +65,28 @@ function App() {
             <Founder />
             <CTA />
           </Suspense>
-        </main>
-        <Footer />
-      </div>
-    </SmoothScrollProvider>
+    </>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <SmoothScrollProvider>
+        <div className="mt-25 min-h-screen bg-linear-to-b from-slate-50/10 to-white">
+          <Navbar />
+          <main>
+            <Suspense fallback={<SectionFallback />}>
+              <Routes>
+                <Route path="/our_team" element={<OurTeam />} />
+                <Route path="*" element={<Home />} />
+              </Routes>
+            </Suspense>
+          </main>
+          <Footer />
+        </div>
+      </SmoothScrollProvider>
+    </BrowserRouter>
   )
 }
 

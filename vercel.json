@@ -8,7 +8,11 @@
     { "source": "/api/resend/subscribe", "destination": "/api/subscribe" },
     { "source": "/api/pesapal/initiate", "destination": "/api/pesapal-initiate" },
     { "source": "/api/pesapal/ipn", "destination": "/api/pesapal-ipn" },
-    { "source": "/api/(.*)", "destination": "/api/$1" }
+    { "source": "/api/(.*)", "destination": "/api/$1" },
+    {
+      "source": "/our_team",
+      "destination": "/"
+    }
   ],
   "functions": {
     "api/*.{ts,tsx}": { "maxDuration": 15 }
