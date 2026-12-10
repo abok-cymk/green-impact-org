@@ -140,7 +140,7 @@ export default function OurTeam() {
         precedence="default"
         href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Fraunces:opsz,wght@9..144,900&family=Pixelify+Sans:wght@600&display=swap"
       />
-      <section className="team-hero">
+      <section className="team-hero md:mt-25 max-sm:-mt-8">
         <div className="team-cards">
           {slots.map(([x, y, w, r], i) => {
             const m = team[i]
