@@ -39,10 +39,9 @@ export const team: TeamMember[] = [
     linkedinUrl: "https://www.linkedin.com/in/gabriel-lumumba-12398218a",
     background: "Bachelor of Education",
     contribution:
-      "I support the leadership and coordination of the organization, contribute to decision-making, and help oversee our activities as Vice Chairperson. As Partnerships Lead, I build relationships with potential partners, engage stakeholders, and explore collaborations and funding opportunities that support our work.",
+      "As Partnerships Lead, I build relationships with potential partners, engage stakeholders, and explore collaborations and funding opportunities that support our work.",
     highlights: [
-      "I have a background in teaching, school leadership, and community engagement.",
-      " I enjoy working with people, building meaningful partnerships, and contributing to initiatives that create positive change in communities.",
+      "Teaching, school leadership, and community engagement.",
     ],
     fullPhoto: "team/full_photo/gabriellumumba_full.jpeg",
   },
@@ -54,7 +53,7 @@ export const team: TeamMember[] = [
     linkedinName: "Boletta Mileno Ngere",
     linkedinUrl: "https://www.linkedin.com/in/bolettamileno",
     background: "BA Sociology",
-    contribution: " At GII I am responsible for organizational coordination, administrative management and overseeing day-to-day operations.",
+    contribution: "Organizational coordination, administrative management and overseeing day-to-day operations.",
     highlights: [""],
     fullPhoto: "team/full_photo/boletta_full.jpeg",
   },
@@ -67,9 +66,9 @@ export const team: TeamMember[] = [
     linkedinUrl: "",
     background: "Hospitality Management (Specialization in Food Production) ",
     contribution:
-      "Lead digital storytelling, brand communications, and content creation across our platforms—translating GII’s grassroots climate work  into engaging campaigns, educational videos, and visual reports that connect our local impact with global audiences, schools, and partners.",
+      "Lead digital storytelling, brand communications, and content creation across our platforms.",
     highlights: [
-      "Combining formal computer proficiency with Hospitality Management and Food Production expertise to drive GII’s digital communications and champion safe, sustainable food systems.",
+      "Computer proficiency, Hospitality Management and Food Production.",
     ],
     fullPhoto: "team/full_photo/binge_full.jpeg",
   },
@@ -84,7 +83,7 @@ export const team: TeamMember[] = [
     contribution: "I support program development, stakeholder engagement",
     highlights: [
       "Teach For Kenya Fellow, working to advance educational equity and improve learning outcomes.",
-      "Experience in youth mentorship and psychosocial support through the Shamiri Fellowship.",
+      "Youth mentorship and psychosocial support through the Shamiri Fellowship.",
     ],
     fullPhoto: "team/full_photo/bellamy_full.jpeg",
   },
@@ -97,9 +96,9 @@ export const team: TeamMember[] = [
     linkedinUrl: "https://www.linkedin.com/in/sherlyne-n-2a55b8208",
     background: "Bachelor of Education",
     contribution:
-      "I contribute to developing and supporting community-driven environmental initiatives, engaging young people in environmental conservation, and promoting practical, innovative solutions to local environmental challenges. As Treasurer and Finance Lead, I oversee financial planning, budgeting, record-keeping and accountability to support the organisation's effective use of resources.",
+      "As Treasurer and Finance Lead, I oversee financial planning, budgeting, record-keeping and accountability to support the organisation's effective use of resources.",
     highlights: [
-      "Teach For Kenya Fellow with experience working in under-resourced school communities.",
+      "Teach For Kenya Fellow working under-resourced school communities.",
     ],
     fullPhoto: "team/full_photo/sherlyne_full.jpeg",
   },
