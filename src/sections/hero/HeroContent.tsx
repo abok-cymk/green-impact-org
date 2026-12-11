@@ -4,7 +4,7 @@ import { heroContent } from "@/data/content"
 
 export function HeroContent() {
   return (
-    <div className="z-10 space-y-6 px-6">
+    <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center space-y-6 px-6 text-center">
       {/* <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -16,7 +16,7 @@ export function HeroContent() {
       </motion.div> */}
 
       {/* H1 is critical for LCP - rendered immediately without motion delay */}
-      <h1 className="text-2xl leading-[1.1] font-bold tracking-tight text-slate-900 md:text-5xl font-display">
+      <h1 className="text-4xl leading-[1.1] font-bold tracking-tight text-slate-900 md:text-6xl font-display">
         {heroContent.headline}
       </h1>
 
@@ -24,7 +24,7 @@ export function HeroContent() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.5, delay: 0.2 }}
-        className="max-w-lg text-lg text-slate-600"
+        className="max-w-xl text-lg text-slate-700"
       >
         {heroContent.subheadline}
       </motion.p>
@@ -33,7 +33,7 @@ export function HeroContent() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.4 }}
-        className="flex flex-wrap gap-4 pt-4"
+        className="flex flex-wrap justify-center gap-4 pt-4"
       >
         <a
           href="#support"
