@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { AppImage } from "../ui/AppImage"
 import { Link, useNavigate } from "react-router-dom"
 import { useActiveNav } from "@/lib/useActiveNav"
+import ChristmasLogo from "../ui/ChristmasLogo"
 
 const navLinks = [
   { name: "Mission & Vision", href: "/#mission-vision" },
@@ -84,14 +85,15 @@ export function Navbar() {
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6">
           {/* Logo */}
-          <Link
-            to="/"
-            onClick={(event) => {
-              if (isMobileOpen) closeMenuAndNavigate(event, "/")
-            }}
-            className="group flex items-center gap-2"
-          >
-            {/* <div className="h-8 w-8 rounded-full bg-brand-green flex items-center justify-center text-white font-bold text-sm">
+          <ChristmasLogo>
+            <Link
+              to="/"
+              onClick={(event) => {
+                if (isMobileOpen) closeMenuAndNavigate(event, "/")
+              }}
+              className="group flex items-center gap-2"
+            >
+              {/* <div className="h-8 w-8 rounded-full bg-brand-green flex items-center justify-center text-white font-bold text-sm">
             GII
           </div>
           <span className={cn(
@@ -100,13 +102,13 @@ export function Navbar() {
           )}>
             Green Impact
           </span> */}
-            <AppImage
-              src="images/logo.png"
-              alt="Green Impact Innovators"
-              className="w-40 rounded-none bg-none mix-blend-multiply"
-            />
-          </Link>
-
+              <AppImage
+                src="images/logo.png"
+                alt="Green Impact Innovators"
+                className="w-40 rounded-none bg-none mix-blend-multiply"
+              />
+            </Link>
+          </ChristmasLogo>
           {/* Desktop Nav */}
           <motion.nav layoutRoot className="hidden items-center gap-2 lg:flex">
             {navLinks.map((link) => {
