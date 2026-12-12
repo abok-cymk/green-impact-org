@@ -10,6 +10,7 @@ import MissionVision from "@/sections/MissionVision"
 import { missionVision } from "@/data/mission-vision"
 import { marqueeRow1, marqueeRow2, marqueeRow3 } from "@/data/marquees"
 import { Skeleton } from "@/components/ui/skeleton"
+import NewsletterForm from "./components/ui/NewsletterForm"
 
 // Lazy loaded below-the-fold sections for optimal Vite bundling and FCP
 const Problem = lazy(() =>
@@ -44,6 +45,8 @@ function SectionFallback() {
 }
 
 const OurTeam = lazy(() => import("@/pages/OurTeam"))
+const Contact = lazy(() => import("@/pages/Contact"))
+const Support = lazy(() => import("@/pages/Support"))
 
 function Home() {
   return (
@@ -57,6 +60,7 @@ function Home() {
         <Problem />
         <Solution />
         <Impact />
+        <CTA />
         <ImageMarquee
           row1={marqueeRow1}
           row2={marqueeRow2}
@@ -65,7 +69,7 @@ function Home() {
         <Community />
         <Awards />
         <Founder />
-        <CTA />
+        <NewsletterForm />
       </Suspense>
     </>
   )
@@ -169,6 +173,26 @@ function RoutedPages() {
                 <AnimatedPage reducedMotion={prefersReducedMotion}>
                   <Suspense fallback={<SectionFallback />}>
                     <OurTeam />
+                  </Suspense>
+                </AnimatedPage>
+              }
+            />
+            <Route
+              path="/contact"
+              element={
+                <AnimatedPage reducedMotion={prefersReducedMotion}>
+                  <Suspense fallback={<SectionFallback />}>
+                    <Contact />
+                  </Suspense>
+                </AnimatedPage>
+              }
+            />
+            <Route
+              path="/support"
+              element={
+                <AnimatedPage reducedMotion={prefersReducedMotion}>
+                  <Suspense fallback={<SectionFallback />}>
+                    <Support />
                   </Suspense>
                 </AnimatedPage>
               }

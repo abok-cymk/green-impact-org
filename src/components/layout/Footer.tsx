@@ -1,28 +1,19 @@
-// import { AppImage } from "@/components/ui/AppImage";
-import NewsletterForm from "@/components/ui/NewsletterForm";
 import { SocialMediaPlatform } from "@/components/ui/SocialMediaPlatform";
 import { socialPlatforms } from "@/data/social";
 
 export function Footer() {
   return (
     <footer className="border-t border-slate-100 px-6 py-12 text-slate-800">
-      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 md:flex-row">
-        <div className="w-full md:max-w-md">
-          {/* <div className="flex justify-start">
-            <AppImage 
-              src="images/logo.png" 
-              alt="Green Impact Innovators" 
-              className="w-40 h-auto rounded-none bg-none mix-blend-multiply" 
-            />
-          </div> */}
-          {/* <p className="text-slate-600 text-sm leading-relaxed">
-            Empowering learners and communities to tackle climate change through climate education and action.
-          </p> */}
-          
-          {/* Form container - Ensure NewsletterForm styling uses green button accents */}
-          <div className="mt-2 w-full">
-            <NewsletterForm />
-          </div>
+      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 md:flex-row md:items-center">
+        <div className="@container min-w-0 w-full flex-1">
+          <span
+            aria-hidden="true"
+            role="presentation"
+            translate="no"
+            className="block max-w-full whitespace-nowrap font-sans text-[clamp(1rem,7cqw,3.5rem)] leading-none font-black tracking-[-0.07em] text-brand-green"
+          >
+            GREENIMPACTINNOVATORS
+          </span>
         </div>
 
         <div className="flex w-full self-stretch flex-col items-start justify-between gap-5 md:w-auto md:items-end md:text-right">

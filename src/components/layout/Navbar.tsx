@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 import { AppImage } from "../ui/AppImage"
 import { Link, useNavigate } from "react-router-dom"
 import { useActiveNav } from "@/lib/useActiveNav"
-import ChristmasLogo from "../ui/ChristmasLogo"
+import SeasonalLogo from "../ui/SeasonalLogo"
 
 const navItems = [
   {
@@ -25,6 +25,13 @@ const navItems = [
     ],
   },
   { name: "Our Team", href: "/our_team" },
+  {
+    name: "Resources",
+    links: [
+      { name: "Support", href: "/support" },
+      { name: "Contact us", href: "/contact" },
+    ],
+  },
 ]
 
 const languages = [
@@ -274,7 +281,7 @@ export function Navbar() {
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6">
           {/* Logo */}
-          <ChristmasLogo>
+          <SeasonalLogo>
             <Link
               to="/"
               onClick={(event) => {
@@ -297,7 +304,7 @@ export function Navbar() {
                 className="w-40 rounded-none bg-none mix-blend-multiply"
               />
             </Link>
-          </ChristmasLogo>
+          </SeasonalLogo>
           {/* Desktop Nav */}
           <motion.nav layoutRoot className="hidden items-center gap-2 lg:flex">
             {navItems.map((item) =>
@@ -342,13 +349,13 @@ export function Navbar() {
 
           <div className="flex items-center gap-2">
             <Link
-              to="/#support"
+              to="/#donate"
               className={cn(
                 "hidden rounded-full bg-brand-green px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-lime lg:inline-block",
-                active === "/#support" && "ring-4 ring-brand-green/20"
+                active === "/#donate" && "ring-4 ring-brand-green/20"
               )}
             >
-              Support Us
+              Support us
             </Link>
             <LanguageToggle />
             <button
@@ -400,12 +407,12 @@ export function Navbar() {
                   </div>
                 ))}
                 <Link
-                  to="/#support"
-                  onClick={(event) => closeMenuAndNavigate(event, "/#support")}
-                  aria-current={active === "/#support" ? "location" : undefined}
+                  to="/#donate"
+                  onClick={(event) => closeMenuAndNavigate(event, "/#donate")}
+                  aria-current={active === "/#donate" ? "location" : undefined}
                   className="inline-flex items-center justify-center rounded-full bg-brand-green px-5 py-3 text-center text-base font-medium text-white"
                 >
-                  Support Us
+                  Support us
                 </Link>
               </div>
             </motion.div>

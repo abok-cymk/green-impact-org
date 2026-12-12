@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react"
 import { useLocation } from "react-router-dom"
 
-const ids = ["mission-vision", "problem", "solution", "impact", "community", "awards", "support"]
+const ids = [
+  "mission-vision",
+  "problem",
+  "solution",
+  "impact",
+  "community",
+  "awards",
+  "donate",
+]
 
 export function useActiveNav() {
   const { pathname } = useLocation()
