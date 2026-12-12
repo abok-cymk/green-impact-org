@@ -20,7 +20,7 @@ export default function MissionVision({ vision, mission }: MissionVisionProps) {
       className="relative overflow-hidden py-16 sm:py-24 lg:py-32"
     >
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-16 lg:gap-28">
           <MissionVisionRow
             eyebrow={vision.eyebrow}
             title={vision.title}

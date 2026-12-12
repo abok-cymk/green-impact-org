@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Check, Copy, Heart, Mail, Wallet } from "lucide-react"
+import { Check, Copy, HandHeart, Mail, Wallet } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -71,25 +71,15 @@ export function DonationModule() {
   const [activeBank, setActiveBank] = useState<Bank>("kcb")
 
   return (
-    <div className="flex h-full flex-col justify-between">
+    <div className="flex-col md:flex items-center justify-center md:gap-10 w-full">
       <div>
-        <p className="mb-3 text-sm font-semibold tracking-widest text-emerald-800 uppercase">
-          Grow the impact
-        </p>
-        <h2 className="mb-6 text-3xl font-bold text-slate-900 md:text-4xl">
-          Support Our Mission
-        </h2>
-        <p className="mb-8 text-lg leading-relaxed text-slate-700">
-          Every contribution helps us expand climate education, establish more forest gardens, and equip young people to lead sustainable change in their communities.
-        </p>
-
         <Sheet>
           <SheetTrigger asChild>
             <Button
               type="button"
-              className="flex h-auto w-full items-center justify-center gap-2 rounded-full bg-emerald-800 px-6 py-4 text-base font-semibold text-white shadow-md transition-colors hover:bg-emerald-900 sm:w-auto"
+              className="flex h-auto w-auto max-sm:mb-5 items-center justify-center gap-2 rounded-full bg-emerald-800 px-6 py-4 text-base font-semibold text-white shadow-md transition-colors hover:bg-emerald-900 sm:w-auto"
             >
-              <Heart className="h-5 w-5 fill-current" aria-hidden="true" />
+              <HandHeart className="h-5 w-5" aria-hidden="true" />
               Donate
             </Button>
           </SheetTrigger>
@@ -143,7 +133,7 @@ export function DonationModule() {
                       <h4 id="international-transfer-title" className="text-sm font-bold text-sky-950">
                         International Donation (USD)
                       </h4>
-                      <p className="mt-2 text-xs leading-relaxed text-sky-950/85">
+                      <div className="mt-2 text-xs leading-relaxed text-sky-950/85">
                         Use your bank&apos;s international transfer or SWIFT wire service, not M-Pesa. Enter the I&amp;M account number shown above as the destination account.
                         <pre className="font-sans text-sm block whitespace-pre-line">
                           <p>Account Details
@@ -155,7 +145,7 @@ export function DonationModule() {
                           <p>Account Name: GREEN IMPACT INNOVATORS CBO</p>
                           <p>Account Number: 00110779611250</p>
                         </pre>
-                      </p>
+                      </div>
                     </section>
                   )}
                 </div>
@@ -178,7 +168,7 @@ export function DonationModule() {
         </Sheet>
       </div>
 
-      <div className="mt-8 border-t border-slate-200 pt-6">
+      <div>
         <a
           href="mailto:odimambrose@greenimpactinnovators.works"
           className="inline-flex items-center justify-center gap-2 rounded-full border border-emerald-800 px-6 py-3 text-base font-medium text-emerald-900 transition-colors hover:bg-emerald-50"
