@@ -71,13 +71,13 @@ export function DonationModule() {
   const [activeBank, setActiveBank] = useState<Bank>("kcb")
 
   return (
-    <div className="flex-col md:flex items-center justify-center md:gap-10 w-full">
+    <div className="flex flex-col md:flex-row items-center justify-center md:gap-10 w-full">
       <div>
         <Sheet>
           <SheetTrigger asChild>
             <Button
               type="button"
-              className="flex h-auto w-auto max-sm:mb-5 items-center justify-center gap-2 rounded-full bg-emerald-800 px-6 py-4 text-base font-semibold text-white shadow-md transition-colors hover:bg-emerald-900 sm:w-auto"
+              className="flex h-auto w-auto max-sm:mb-5 items-center justify-center gap-2 rounded-full bg-emerald-800 px-6 py-4 text-base font-semibold text-white shadow-md transition-colors hover:bg-emerald-900 sm:w-auto cursor-pointer"
             >
               <HandHeart className="h-5 w-5" aria-hidden="true" />
               Donate

@@ -68,7 +68,7 @@ export function Awards() {
     <Section id="awards">
       <div className="mx-auto mb-14 max-w-2xl text-center">
         <h2 className="mb-4 text-3xl font-bold text-slate-900 md:text-4xl">
-          Recognized for Impact
+          Making Waves Beyond Kisumu
         </h2>
         <p className="text-lg text-slate-600">
           Honored by global institutions and local partners for our climate-smart approach.

@@ -45,9 +45,7 @@ export default function NewsletterForm() {
       <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-8 py-12 text-center md:py-20">
         <div className="space-y-4">
           <h2 className="font-display text-4xl leading-[1.05] font-semibold tracking-tight text-slate-900 md:text-6xl">
-            Stay in sync with
-            <br />
-            Green Impact Innovators
+           Grow With Us
           </h2>
           <p className="text-lg leading-relaxed text-slate-600">
             Get updates on our forest gardens, events and impact.

@@ -3,7 +3,7 @@ import { AppImage } from "@/components/ui/AppImage"
 import type { LucideIcon } from "lucide-react"
 
 interface MissionVisionRowProps {
-  eyebrow: string
+  eyebrow?: string
   title: string
   description: string
   image: string
@@ -13,7 +13,7 @@ interface MissionVisionRowProps {
 }
 
 export function MissionVisionRow({
-  eyebrow,
+  // eyebrow,
   title,
   description,
   image,
@@ -26,17 +26,23 @@ export function MissionVisionRow({
   const slide = isImageLeft ? -24 : 24
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 items-center">
       {/* Image Container */}
       <motion.div
         initial={{ opacity: 0, x: slide }}
         whileInView={{ opacity: 1, x: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.6 }}
-        className={`hidden sm:block relative ${
+        className={`relative order-2 ${
           isImageLeft ? "lg:order-1" : "lg:order-2"
         }`}
       >
+        {/* Tilt on phones only; straight on desktop */}
+        <div
+          className={`relative ${
+            isImageLeft ? "-rotate-2" : "rotate-2"
+          } lg:rotate-0`}
+        >
         {/* Offset frame behind the photo */}
         <div
           aria-hidden="true"
@@ -60,6 +66,7 @@ export function MissionVisionRow({
             </div>
           )}
         </div>
+        </div>
       </motion.div>
 
       {/* Text Content */}
@@ -68,15 +75,15 @@ export function MissionVisionRow({
         whileInView={{ opacity: 1, x: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.6, delay: 0.1 }}
-        className={`flex flex-col justify-center ${
+        className={`order-1 flex flex-col justify-center ${
           isImageLeft ? "lg:order-2" : "lg:order-1"
         }`}
       >
-        <div className="inline-flex items-center gap-2 rounded-full bg-brand-green/10 px-3 py-1 text-sm font-semibold text-brand-green w-fit">
+        {/* <div className="inline-flex items-center gap-2 rounded-full bg-brand-green/10 px-3 py-1 text-sm font-semibold text-brand-green w-fit">
           <IconComponent className="h-4 w-4" aria-hidden="true" />
           {eyebrow}
-        </div>
-        <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+        </div> */}
+        <h2 className="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
           {title}
         </h2>
         <p className="mt-6 text-lg leading-8 text-slate-600">{description}</p>

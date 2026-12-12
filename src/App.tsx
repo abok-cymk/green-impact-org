@@ -47,6 +47,7 @@ function SectionFallback() {
 const OurTeam = lazy(() => import("@/pages/OurTeam"))
 const Contact = lazy(() => import("@/pages/Contact"))
 const Support = lazy(() => import("@/pages/Support"))
+const Stories = lazy(() => import("@/pages/Stories"))
 
 function Home() {
   return (
@@ -193,6 +194,16 @@ function RoutedPages() {
                 <AnimatedPage reducedMotion={prefersReducedMotion}>
                   <Suspense fallback={<SectionFallback />}>
                     <Support />
+                  </Suspense>
+                </AnimatedPage>
+              }
+            />
+            <Route
+              path="/stories"
+              element={
+                <AnimatedPage reducedMotion={prefersReducedMotion}>
+                  <Suspense fallback={<SectionFallback />}>
+                    <Stories />
                   </Suspense>
                 </AnimatedPage>
               }
