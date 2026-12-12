@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Section } from '@/components/layout/Section';
 import { problemStats } from '@/data/content';
-import { AlertTriangle } from 'lucide-react';
+// import { AlertTriangle } from 'lucide-react';
 
 export function Problem() {
   return (
@@ -13,10 +13,10 @@ export function Problem() {
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          <div className="inline-flex items-center gap-2 text-brand-green mb-4 bg-brand-green/10 rounded-full w-fit px-3 py-1">
+          {/* <div className="inline-flex items-center gap-2 text-brand-green mb-4 bg-brand-green/10 rounded-full w-fit px-3 py-1">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             <span className="text-xs font-semibold uppercase tracking-wider">The Crisis</span>
-          </div>
+          </div> */}
           <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6 leading-tight">
             Climate change is turning hunger into a learning crisis.
           </h2>

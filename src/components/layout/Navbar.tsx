@@ -22,6 +22,7 @@ const navItems = [
       { name: "Impact", href: "/#impact" },
       { name: "Community", href: "/#community" },
       { name: "Awards", href: "/#awards" },
+      { name: "Stories", href: "/stories" },
     ],
   },
   { name: "Our Team", href: "/our_team" },

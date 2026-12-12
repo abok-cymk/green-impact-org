@@ -2,7 +2,7 @@ import { Compass, Target } from "lucide-react"
 import { MissionVisionRow } from "./mission-vision/MissionVisionRow"
 
 interface SectionData {
-  eyebrow: string
+  eyebrow?: string
   title: string
   description: string
   image: string
@@ -22,7 +22,6 @@ export default function MissionVision({ vision, mission }: MissionVisionProps) {
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="flex flex-col gap-16 lg:gap-28">
           <MissionVisionRow
-            eyebrow={vision.eyebrow}
             title={vision.title}
             description={vision.description}
             image={vision.image}
@@ -32,7 +31,6 @@ export default function MissionVision({ vision, mission }: MissionVisionProps) {
           />
 
           <MissionVisionRow
-            eyebrow={mission.eyebrow}
             title={mission.title}
             description={mission.description}
             image={mission.image}

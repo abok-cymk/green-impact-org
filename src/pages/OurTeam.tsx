@@ -5,7 +5,7 @@ import { team, type TeamMember } from "@/data/team"
 import "./our-team.css"
 import { AppImage } from "@/components/ui/AppImage"
 
-const words = ["Green", "Impact", "Innovators"]
+const words = ["THE", "GREEN","IMPACTOR"]
 // [left %, top %, width %, tilt deg]
 const slots = [
   [5, 8, 11, -9],

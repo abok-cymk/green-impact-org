@@ -1,23 +1,62 @@
+import { useRef } from "react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
+import { useLocation } from "react-router-dom";
 import { SocialMediaPlatform } from "@/components/ui/SocialMediaPlatform";
 import { socialPlatforms } from "@/data/social";
 
+const WORDMARK = "GREENIMPACTINNOVATORS";
+const ANIMATED = 3; // how many letters at the end get the one-time animation
+
 export function Footer() {
+  const { pathname } = useLocation();
+  // The /support page already shows every social account as a card
+  const showSocials = !pathname.startsWith("/support");
+
+  const reduceMotion = useReducedMotion();
+  const wordmarkRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(wordmarkRef, { once: true, amount: 0.7 });
+
+  const still = WORDMARK.slice(0, -ANIMATED);
+  const dropping = WORDMARK.slice(-ANIMATED).split("");
+
   return (
-    <footer className="border-t border-slate-100 px-6 py-12 text-slate-800">
-      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 md:flex-row md:items-center">
-        <div className="@container min-w-0 w-full flex-1">
+    <footer className="border-t border-slate-100 px-6 pt-12 pb-8 text-slate-800">
+      <div className="mx-auto max-w-7xl">
+        {/* Big wordmark: sized to fill the full width at any screen size */}
+        <div ref={wordmarkRef} className="@container w-full">
           <span
             aria-hidden="true"
             role="presentation"
             translate="no"
-            className="block max-w-full whitespace-nowrap font-sans text-[clamp(1rem,7cqw,3.5rem)] leading-none font-black tracking-[-0.07em] text-brand-green"
+            className="block w-full whitespace-nowrap font-sans text-[7.9cqw] leading-none font-black tracking-[-0.07em] text-brand-green"
           >
-            GREENIMPACTINNOVATORS
+            {still}
+            {dropping.map((letter, i) => (
+              <motion.span
+                key={i}
+                className="inline-block"
+                initial={reduceMotion ? false : { y: "-45%", opacity: 0, rotate: -10 }}
+                animate={
+                  reduceMotion || inView
+                    ? { y: 0, opacity: 1, rotate: 0 }
+                    : { y: "-45%", opacity: 0, rotate: -10 }
+                }
+                transition={{
+                  type: "spring",
+                  stiffness: 240,
+                  damping: 12,
+                  delay: i * 0.12,
+                }}
+              >
+                {letter}
+              </motion.span>
+            ))}
           </span>
         </div>
 
-        <div className="flex w-full self-stretch flex-col items-start justify-between gap-5 md:w-auto md:items-end md:text-right">
-          <div className="flex flex-col items-start gap-3 md:items-end">
+        {/* Everything else sits beneath the wordmark */}
+        <div className="mt-8 flex flex-col gap-6 border-t border-slate-200 pt-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col items-start gap-3">
             <a
               href="mailto:info@greenimpactinnovators.works"
               className="text-sm font-medium text-slate-700 transition-colors hover:text-emerald-600"
@@ -26,20 +65,19 @@ export function Footer() {
               info@greenimpactinnovators.works
             </a>
 
-            <nav
-              className="flex flex-wrap items-center gap-4"
-              aria-label="Green Impact Innovators social media"
-            >
-              {socialPlatforms.map((platform) => (
-                <SocialMediaPlatform
-                  key={platform.name}
-                  platform={platform}
-                />
-              ))}
-            </nav>
+            {showSocials && (
+              <nav
+                className="flex flex-wrap items-center gap-4"
+                aria-label="Green Impact Innovators social media"
+              >
+                {socialPlatforms.map((platform) => (
+                  <SocialMediaPlatform key={platform.name} platform={platform} />
+                ))}
+              </nav>
+            )}
           </div>
 
-          <p className="mt-auto w-full border-t border-slate-200 pt-4 text-xs text-slate-500 md:w-auto md:border-none md:pt-0">
+          <p className="text-xs text-slate-500">
             &copy; {new Date().getFullYear()} Green Impact Innovators. All rights reserved.
           </p>
         </div>
