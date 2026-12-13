@@ -17,7 +17,7 @@ export const awards: Award[] = [
     logoSrc: "images/cavu.png",
     title: "International Honourable Mention",
     description:
-      "Under Climate Innovation Challenge. In recognition of our exceptional project, 'Green Impact Innovators - Climate and Environmental Action,' presented at the Annual Eagles' Den in Kisumu.",
+      "Under Climate Innovation Challenge. In recognition of our exceptional project, 'Green Impact Innovators - Climate and Environmental Action,' presented at Climate Innovation Challenge by CAVU  at Nairobi National Museum.",
     images: [
       "images/cavu-tfk-training.webp",
       "images/cavu-tfk-assessment.webp",
@@ -35,9 +35,9 @@ export const awards: Award[] = [
     orgName: "Project Green Schools",
     logoLink: "https://projectgreenschools.org/greendifferenceawards/",
     logoSrc: "images/green-difference.png",
-    title: "Green Difference Award Winner",
+    title: "2026 International Green Difference Award – Project Green Schools",
     description:
-      "Under climate education and action. Recognized for outstanding achievement and exemplary leadership in environmental sustainability at St. Mary's Nyalenda Comprehensive School.",
+      "Green Impact Innovators was recognised at Columbia University, USA, with the 2026 International Green Difference Award for Climate Education and Action, celebrating our commitment to empowering young people and communities to drive meaningful environmental change.",
     images: [
       "images/gda.webp",
       "images/gda-school-initiative-01.webp",
