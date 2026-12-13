@@ -48,6 +48,7 @@ const OurTeam = lazy(() => import("@/pages/OurTeam"))
 const Contact = lazy(() => import("@/pages/Contact"))
 const Support = lazy(() => import("@/pages/Support"))
 const Stories = lazy(() => import("@/pages/Stories"))
+const ChatWidget = lazy(() => import("@/components/ui/ChatWidget"))
 
 function Home() {
   return (
@@ -220,6 +221,7 @@ function RoutedPages() {
         </AnimatePresence>
       </main>
       <Footer />
+      <Suspense fallback={null}><ChatWidget /></Suspense>
     </div>
   )
 }
