@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
-import { MessageCircle, Send, X } from "lucide-react"
+import { ArrowUpRight, MessageCircle, Send, X } from "lucide-react"
 import useSWRMutation from "swr/mutation"
 
 type Msg = { role: "user" | "assistant"; content: string }
@@ -14,10 +14,51 @@ const starters = [
 
 const greeting: Msg = {
   role: "assistant",
-  content: "Hello! I can answer questions about Green Impact Innovators. What would you like to know?",
+  content:
+    "Hello! I can answer questions about Green Impact Innovators. What would you like to know?",
 }
 
 const STORAGE_KEY = "gii-chat"
+
+// Add any new route here (e.g. "/our_team": "Meet Our Team") and it works automatically
+const ROUTE_LABELS: Record<string, string> = {
+  "/contact": "Contact",
+  "/support": "Support",
+  "/stories": "Read Our Stories",
+  "/our_team": "Meet Our Team",
+}
+
+// Optional: automatically show companion buttons when a route is suggested
+const COMPANION_ROUTES: Record<string, string[]> = {
+  "/contact": ["/support"],
+}
+
+// Dynamically build regexes from ROUTE_LABELS keys
+const escapedRoutes = Object.keys(ROUTE_LABELS)
+  .sort((a, b) => b.length - a.length)
+  .map((r) => r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  .join("|")
+
+const ROUTE_REGEX = new RegExp(`(${escapedRoutes})(?=[.,!?;:)\\s]|$)`, "gi")
+
+const TOKEN_REGEX = new RegExp(
+  `(${escapedRoutes}(?=[.,!?;:)\\s]|$)|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}|(?:\\+?254|0)\\d{9}(?=[.,!?;:)\\s]|$))`,
+  "gi"
+)
+
+const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+const PHONE_PATTERN = /^(?:\+?254|0)\d{9}$/
+
+function formatWhatsAppUrl(rawPhone: string): string {
+  const digits = rawPhone.replace(/\D/g, "")
+  const international =
+    digits.startsWith("0") && digits.length === 10
+      ? "254" + digits.slice(1)
+      : digits
+  return ["https://wa.me", international].join("/")
+}
+
+
 
 async function sendChat(url: string, { arg }: { arg: { messages: Msg[] } }) {
   const res = await fetch(url, {
@@ -34,13 +75,135 @@ async function sendChat(url: string, { arg }: { arg: { messages: Msg[] } }) {
 function loadSaved(): Msg[] {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null")
-    if (Array.isArray(saved) && saved.length && saved.every((m) => m?.role && typeof m?.content === "string")) {
+    if (
+      Array.isArray(saved) &&
+      saved.length &&
+      saved.every((m) => m?.role && typeof m?.content === "string")
+    ) {
       return saved as Msg[]
     }
   } catch {
     // storage blocked or corrupted: start fresh
   }
   return [greeting]
+}
+
+function AssistantMessage({
+  content,
+  onNavigate,
+}: {
+  content: string
+  onNavigate: () => void
+}) {
+  const directRoutes = Array.from(
+    new Set(
+      Array.from(content.matchAll(ROUTE_REGEX), (match) =>
+        match[1].toLowerCase()
+      )
+    )
+  )
+
+  // Include companion routes (e.g. /support whenever /contact is suggested) without duplicates
+  const actionRoutes = Array.from(
+    new Set(
+      directRoutes.flatMap((route) => [
+        route,
+        ...(COMPANION_ROUTES[route] ?? []),
+      ])
+    )
+  ).filter((route) => Boolean(ROUTE_LABELS[route]))
+
+  const matchedPhones = Array.from(
+    new Set(
+      content
+        .split(TOKEN_REGEX)
+        .filter((part) => Boolean(part) && PHONE_PATTERN.test(part))
+    )
+  )
+
+  const parts = content.split(TOKEN_REGEX)
+
+  return (
+    <div className="max-w-[85%] space-y-2.5 rounded-2xl bg-slate-100 px-3.5 py-2.5 text-sm leading-relaxed text-slate-800">
+      <p className="wrap-break-word whitespace-pre-wrap">
+        {parts.map((part, idx) => {
+          if (!part) return null
+          const normalized = part.toLowerCase()
+
+          if (ROUTE_LABELS[normalized]) {
+            return (
+              <Link
+                key={idx}
+                to={normalized}
+                onClick={onNavigate}
+                className="font-medium text-brand-green underline decoration-brand-green/40 underline-offset-2 hover:text-brand-lime"
+              >
+                {ROUTE_LABELS[normalized]}
+              </Link>
+            )
+          }
+
+          if (EMAIL_PATTERN.test(part)) {
+            return (
+              <a
+                key={idx}
+                href={`mailto:${part}`}
+                className="font-medium text-brand-green underline decoration-brand-green/40 underline-offset-2 hover:text-brand-lime"
+              >
+                {part}
+              </a>
+            )
+          }
+
+          if (PHONE_PATTERN.test(part)) {
+            return (
+              <a
+                key={idx}
+                href={formatWhatsAppUrl(part)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Chat on WhatsApp"
+                className="font-medium text-brand-green underline decoration-brand-green/40 underline-offset-2 hover:text-brand-lime"
+              >
+                {part}
+              </a>
+            )
+          }
+
+          return <span key={idx}>{part}</span>
+        })}
+      </p>
+
+      {(actionRoutes.length > 0 || matchedPhones.length > 0) && (
+        <div className="flex flex-wrap gap-1.5 pt-0.5">
+          {actionRoutes.map((route) => (
+            <Link
+              key={route}
+              to={route}
+              onClick={onNavigate}
+              className="inline-flex items-center gap-1 rounded-full bg-brand-green px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-brand-lime"
+            >
+              <span>{ROUTE_LABELS[route]}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          ))}
+
+          {matchedPhones.map((phone) => (
+            <a
+              key={phone}
+              href={formatWhatsAppUrl(phone)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-full border border-brand-green/40 bg-white px-3 py-1.5 text-xs font-medium text-brand-green shadow-xs transition-colors hover:bg-brand-green/10"
+            >
+              <span>WhatsApp Us</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 export default function ChatWidget() {
@@ -81,7 +244,9 @@ export default function ChatWidget() {
     setError("")
     try {
       // the greeting is for display only, so it isn't sent
-      const reply = await trigger({ messages: next.filter((m) => m.content !== greeting.content) })
+      const reply = await trigger({
+        messages: next.filter((m) => m.content !== greeting.content),
+      })
       setMessages([...next, { role: "assistant", content: reply }])
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong")
@@ -98,8 +263,10 @@ export default function ChatWidget() {
         >
           <div className="flex items-center justify-between bg-brand-green px-4 py-3 text-white">
             <div>
-              <p className="font-semibold">Ask Green Impact</p>
-              <p className="text-xs text-white/80">AI assistant. It can make mistakes.</p>
+              <p className="font-semibold">Ask Flora</p>
+              <p className="text-xs text-white/80">
+                AI assistant. It can make mistakes.
+              </p>
             </div>
             <button
               type="button"
@@ -111,18 +278,28 @@ export default function ChatWidget() {
             </button>
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite" translate="no">
+          <div
+            className="flex-1 space-y-3 overflow-y-auto px-4 py-4"
+            aria-live="polite"
+            translate="no"
+          >
             {messages.map((m, i) => (
-              <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
-                <p
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap ${
-                    m.role === "user"
-                      ? "bg-brand-green text-white"
-                      : "bg-slate-100 text-slate-800"
-                  }`}
-                >
-                  {m.content}
-                </p>
+              <div
+                key={i}
+                className={
+                  m.role === "user" ? "flex justify-end" : "flex justify-start"
+                }
+              >
+                {m.role === "user" ? (
+                  <p className="max-w-[85%] rounded-2xl bg-brand-green px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap text-white">
+                    {m.content}
+                  </p>
+                ) : (
+                  <AssistantMessage
+                    content={m.content}
+                    onNavigate={() => setOpen(false)}
+                  />
+                )}
               </div>
             ))}
 
@@ -142,7 +319,11 @@ export default function ChatWidget() {
             )}
 
             {loading && (
-              <div className="flex justify-start" role="status" aria-label="The assistant is typing">
+              <div
+                className="flex justify-start"
+                role="status"
+                aria-label="The assistant is typing"
+              >
                 <span className="flex gap-1 rounded-2xl bg-slate-100 px-4 py-3">
                   {[0, 1, 2].map((d) => (
                     <span
@@ -158,7 +339,11 @@ export default function ChatWidget() {
             {error && (
               <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
                 {error}{" "}
-                <Link to="/contact" onClick={() => setOpen(false)} className="font-medium underline">
+                <Link
+                  to="/contact"
+                  onClick={() => setOpen(false)}
+                  className="font-medium underline"
+                >
                   Contact us instead
                 </Link>
               </p>
@@ -194,7 +379,11 @@ export default function ChatWidget() {
             </div>
             <p className="mt-2 text-center text-xs text-slate-500">
               Need a person?{" "}
-              <Link to="/contact" onClick={() => setOpen(false)} className="font-medium text-brand-green hover:underline">
+              <Link
+                to="/contact"
+                onClick={() => setOpen(false)}
+                className="font-medium text-brand-green hover:underline"
+              >
                 Contact us
               </Link>
             </p>
@@ -209,7 +398,11 @@ export default function ChatWidget() {
         aria-expanded={open}
         className="fixed right-5 bottom-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-brand-green text-white shadow-lg transition-transform hover:scale-105 hover:bg-brand-lime active:scale-95"
       >
-        {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
+        {open ? (
+          <X className="h-6 w-6" />
+        ) : (
+          <MessageCircle className="h-6 w-6" />
+        )}
       </button>
     </>
   )
