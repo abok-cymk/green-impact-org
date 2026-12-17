@@ -1,0 +1,35 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { cors } from './_server/testimonials/_lib/security';
+import { db } from './_server/testimonials/_lib/db';
+
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (cors(req, res)) return;
+  if (req.method !== 'GET') return res.status(405).json({ error: 'method_not_allowed' });
+
+  try {
+    const [items, count] = await Promise.all([
+      db.execute(`SELECT id, headline_en, final_text_en, public_label, badge_label, verification, reviewed_at
+                  FROM testimonials
+                  WHERE status = 'approved' AND final_text_en IS NOT NULL
+                  ORDER BY reviewed_at DESC LIMIT 60`),
+      db.execute(`SELECT COUNT(*) AS n FROM testimonials WHERE status = 'approved' AND verification = 'ai_verified'`),
+    ]);
+    res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+    return res.status(200).json({
+      count: Number(count.rows[0]?.n ?? 0),
+      items: items.rows.map((r) => ({
+        id: r.id,
+        headline: r.headline_en,
+        quote: r.final_text_en,
+        publicLabel: r.public_label,
+        badgeLabel: r.badge_label,
+        verification: r.verification,
+        approvedAt: r.reviewed_at,
+      })),
+    });
+  } catch (err) {
+    console.error('testimonials failed', err);
+    return res.status(500).json({ error: 'server_error' });
+  }
+}

@@ -19,5 +19,5 @@
     "*.tsx",
     "_server/**/*.ts",
     "_server/**/*.tsx"
-  ]
+, "admin/review.ts"  ]
 }
