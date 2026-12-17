@@ -3,10 +3,19 @@
   "buildCommand": "pnpm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "crons": [
+    {
+      "path": "/api/cron/cleanup",
+      "schedule": "0 3 * * *"
+    }
+  ],
   "rewrites": [
     { "source": "/api/resend/contact", "destination": "/api/contact" },
     { "source": "/api/resend/subscribe", "destination": "/api/subscribe" },
-    { "source": "/api/pesapal/initiate", "destination": "/api/pesapal-initiate" },
+    {
+      "source": "/api/pesapal/initiate",
+      "destination": "/api/pesapal-initiate"
+    },
     { "source": "/api/pesapal/ipn", "destination": "/api/pesapal-ipn" },
     { "source": "/api/(.*)", "destination": "/api/$1" },
     {

@@ -3,6 +3,7 @@ import { Section } from '@/components/layout/Section';
 import { AppImage } from '@/components/ui/AppImage';
 import { Quote } from 'lucide-react';
 import { LinkedInPulseIcon } from "@/components/ui/LinkedInPulseIcon";
+import TestimonialSection from './TestimonialSection';
 
 export function Founder() {
   const linkedinUrl = "https://www.linkedin.com/in/ambrose-okwach-odima-1929602b9";
@@ -95,6 +96,7 @@ export function Founder() {
           </div>
         </motion.div>
       </div>
+      <TestimonialSection />
     </Section>
   );
 }
