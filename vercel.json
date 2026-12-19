@@ -10,6 +10,10 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/verify-testimonial", "destination": "/api/testimonials?action=verify" },
+    { "source": "/api/submit-testimonial", "destination": "/api/testimonials?action=submit" },
+    { "source": "/api/admin/review", "destination": "/api/testimonials?action=review" },
+    { "source": "/api/avatar", "destination": "/api/testimonials?action=avatar" },
     { "source": "/api/resend/contact", "destination": "/api/contact" },
     { "source": "/api/resend/subscribe", "destination": "/api/subscribe" },
     {

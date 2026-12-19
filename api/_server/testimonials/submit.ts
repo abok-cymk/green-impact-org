@@ -1,11 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomUUID } from 'node:crypto';
-import { db } from './_server/testimonials/_lib/db';
-import { ROLE_PHRASE, ROLES, type Role } from './_server/testimonials/_lib/config';
-import { toEnglish } from './_server/testimonials/_lib/gemini';
-import { sendReviewEmail } from './_server/testimonials/_lib/notify';
-import { bodyOf, clean, cors } from './_server/testimonials/_lib/security';
-import { verifySubmitToken } from './_server/testimonials/_lib/token';
+import { db } from './_lib/db';
+import { ROLE_PHRASE, ROLES, type Role } from './_lib/config';
+import { toEnglish } from './_lib/gemini';
+import { sendReviewEmail } from './_lib/notify';
+import { bodyOf, clean, cors } from './_lib/security';
+import { verifySubmitToken } from './_lib/token';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (cors(req, res)) return;

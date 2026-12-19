@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { db } from '../_server/testimonials/_lib/db';
-import { bodyOf, clean, esc } from '../_server/testimonials/_lib/security';
-import { verifyAdmin } from '../_server/testimonials/_lib/token';
+import { db } from './_lib/db';
+import { bodyOf, clean, esc } from './_lib/security';
+import { verifyAdmin } from './_lib/token';
 
 function page(res: VercelResponse, status: number, title: string, inner: string) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -92,3 +92,4 @@ ${t.ai_draft ? `<h2>AI draft</h2><div class="box">${esc(t.ai_draft)}</div>` : ''
     return page(res, 500, 'Error', '<p>Something went wrong. Try again.</p>');
   }
 }
+

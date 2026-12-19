@@ -134,6 +134,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
+    let alreadySubscribed = false
     // 1. Manage Contact in Resend
     if (segmentAudienceId) {
       let existingContact = null
@@ -152,10 +153,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       if (existingContact && existingContact.unsubscribed === false) {
-        return res.status(200).json({ success: true, alreadySubscribed: true })
-      }
-
-      if (existingContact) {
+        alreadySubscribed = true
+      } else if (existingContact) {
         operation = "Resend contact update"
         await resend.contacts.update(buildContactPayload(email))
       } else {
@@ -167,13 +166,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // 2. Manage Topics
     if (topicsID) {
       operation = "Resend topic update"
-      await resend.contacts.topics
-        .update({
+      const { error: topicError } = await resend.contacts.topics.update({
           email,
           topics: [{ id: topicsID, subscription: "opt_in" }],
         })
-        .catch((err) => console.warn("Topic update failed:", err.message))
+      if (topicError) throw new Error("Could not update newsletter topic")
     }
+
+    if (alreadySubscribed) return res.status(200).json({ success: true, alreadySubscribed: true })
 
     // 3. Send Welcome Email
     operation = "Welcome email rendering"

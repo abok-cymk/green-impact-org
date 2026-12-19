@@ -1,13 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomUUID } from 'node:crypto';
-import { db } from './_server/testimonials/_lib/db';
+import { db } from './_lib/db';
 import {
   DEFAULT_FOLLOWUP, LIMITS, QUESTION_IDS, ROLES,
   type QuestionId, type Role,
-} from './_server/testimonials/_lib/config';
-import { reviewAnswers } from './_server/testimonials/_lib/gemini';
-import { bodyOf, clean, clientIp, cors, ipHash, verifyTurnstile } from './_server/testimonials/_lib/security';
-import { signSubmitToken } from './_server/testimonials/_lib/token';
+} from './_lib/config';
+import { reviewAnswers } from './_lib/gemini';
+import { bodyOf, clean, clientIp, cors, ipHash, verifyTurnstile } from './_lib/security';
+import { signSubmitToken } from './_lib/token';
 
 const TURNSTILE_ACTION = 'testimonial'; // must match data-action on the widget
 

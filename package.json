@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
+    "migrate:founder": "tsx scripts/migrate-founder.ts",
     "test": "vitest --run",
     "test:watch": "vitest"
   },
@@ -30,6 +31,8 @@
     "cn": "^0.5.2",
     "disposable-email-domains": "^1.0.62",
     "embla-carousel-react": "^8.6.0",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
     "framer-motion": "^12.42.2",
     "isemail": "^3.2.0",
     "lucide-react": "^1.24.0",
