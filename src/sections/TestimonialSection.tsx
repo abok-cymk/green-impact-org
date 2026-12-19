@@ -1,18 +1,11 @@
 import { lazy, Suspense, useState } from "react"
-import { BadgeCheck, MessageCircle } from "lucide-react"
+import { MessageCircle } from "lucide-react"
 import useSWR from "swr"
+import { TestimonialsCarousel, type Testimonial } from "@/components/ui/TestimonialsCarousel"
 
 // The interview (and the Turnstile script it loads) is only fetched when someone opens it.
 const TestimonialInterview = lazy(() => import("@/components/ui/TestimonialInterview"))
 
-type Testimonial = {
-  id: string
-  headline: string | null
-  quote: string
-  publicLabel: string
-  badgeLabel: string | null
-  verification: "ai_verified" | "unverified"
-}
 type Payload = { count: number; items: Testimonial[] }
 
 const fetcher = async (url: string): Promise<Payload> => {
@@ -24,14 +17,16 @@ const fetcher = async (url: string): Promise<Payload> => {
 export default function TestimonialSection() {
   const [open, setOpen] = useState(false)
   const { data, isLoading } = useSWR("/api/testimonials", fetcher, {
-    revalidateOnFocus: false,
+    revalidateOnFocus: true,
+    refreshInterval: 30000,
   })
   const items = data?.items ?? []
 
   return (
     <section
+      id="founder"
       aria-labelledby="testimonials-heading"
-      className="mx-auto max-w-6xl px-4 py-16 sm:px-6"
+      className="mx-auto max-w-7xl px-4 py-16 sm:px-6"
     >
       <div className="mx-auto max-w-2xl text-center">
         <h2
@@ -67,32 +62,7 @@ export default function TestimonialSection() {
         </div>
       )}
 
-      {items.length > 0 && (
-        <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((t) => (
-            <li
-              key={t.id}
-              className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
-            >
-              {t.headline && (
-                <h3 className="font-semibold text-slate-900">{t.headline}</h3>
-              )}
-              <blockquote className="mt-2 flex-1 text-sm leading-relaxed text-slate-700">
-                {t.quote}
-              </blockquote>
-              <footer className="mt-4 space-y-2">
-                <p className="text-sm font-medium text-slate-900">{t.publicLabel}</p>
-                {t.verification === "ai_verified" && t.badgeLabel && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-green/10 px-2.5 py-1 text-xs font-medium text-brand-green">
-                    <BadgeCheck className="h-3.5 w-3.5" />
-                    Verified {t.badgeLabel}
-                  </span>
-                )}
-              </footer>
-            </li>
-          ))}
-        </ul>
-      )}
+      {items.length > 0 && <TestimonialsCarousel items={items} />}
 
       {open && (
         <Suspense fallback={null}>

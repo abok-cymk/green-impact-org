@@ -11,6 +11,7 @@ import { missionVision } from "@/data/mission-vision"
 import { marqueeRow1, marqueeRow2, marqueeRow3 } from "@/data/marquees"
 import { Skeleton } from "@/components/ui/skeleton"
 import NewsletterForm from "./components/ui/NewsletterForm"
+import { TawkIntegration } from "@/components/ui/TawkIntegration"
 
 // Lazy loaded below-the-fold sections for optimal Vite bundling and FCP
 const Problem = lazy(() =>
@@ -28,8 +29,8 @@ const Community = lazy(() =>
 const Awards = lazy(() =>
   import("@/sections/Awards").then((m) => ({ default: m.Awards }))
 )
-const Founder = lazy(() =>
-  import("@/sections/Founder").then((m) => ({ default: m.Founder }))
+const TestimonialSection = lazy(() =>
+  import("@/sections/TestimonialSection")
 )
 const CTA = lazy(() =>
   import("@/sections/CTA").then((m) => ({ default: m.CTA }))
@@ -70,7 +71,7 @@ function Home() {
         />
         <Community />
         <Awards />
-        <Founder />
+        <TestimonialSection />
         <NewsletterForm />
       </Suspense>
     </>
@@ -221,6 +222,7 @@ function RoutedPages() {
         </AnimatePresence>
       </main>
       <Footer />
+      <TawkIntegration />
       <Suspense fallback={null}><ChatWidget /></Suspense>
     </div>
   )

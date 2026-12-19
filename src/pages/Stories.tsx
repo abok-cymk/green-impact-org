@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "react"
 import { motion, useReducedMotion } from "framer-motion"
 import { Link } from "react-router-dom"
-import { Play, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, Play, X } from "lucide-react"
 import useSWR from "swr"
 
 type Video = { id: string; title: string; published?: string }
-
-const PAGE_SIZE = 8
 
 /** Accepts a YouTube playlist link (…?list=PL…) or a channel link (…/channel/UC…). */
 function sourceQuery(url?: string): string | null {
@@ -135,6 +133,56 @@ const fan = [
   { left: "52%", top: "7%", rotate: 10, z: 10, delay: 0.35, pick: 2 },
 ]
 
+function StoriesShelf({ videos, onOpen }: { videos: Video[]; onOpen: (video: Video) => void }) {
+  const track = useRef<HTMLDivElement>(null)
+  const [edges, setEdges] = useState({ left: false, right: false })
+  const reduceMotion = useReducedMotion()
+
+  useEffect(() => {
+    const element = track.current
+    if (!element) return
+    const update = () => setEdges({
+      left: element.scrollLeft > 2,
+      right: element.scrollLeft + element.clientWidth < element.scrollWidth - 2,
+    })
+    update()
+    element.addEventListener("scroll", update, { passive: true })
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    return () => {
+      element.removeEventListener("scroll", update)
+      observer.disconnect()
+    }
+  }, [videos.length])
+
+  const move = (direction: number) => {
+    const element = track.current
+    if (element) element.scrollBy({
+      left: direction * element.clientWidth * 0.8,
+      behavior: reduceMotion ? "instant" : "smooth",
+    })
+  }
+
+  return (
+    <div className="mt-20">
+      <h2 className="mb-6 text-2xl font-bold text-slate-900">More stories</h2>
+      <div className="relative">
+        <div ref={track} className="flex gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-4 motion-reduce:scroll-auto">
+          {videos.map((video) => (
+            <div key={video.id} className="aspect-[9/16] w-[44%] shrink-0 snap-start sm:w-[28%] lg:w-[20%]">
+              <StoryCard video={video} onOpen={onOpen} />
+            </div>
+          ))}
+        </div>
+        {edges.left && <button type="button" aria-label="Previous stories" onClick={() => move(-1)}
+          className="absolute top-1/2 left-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-lg"><ChevronLeft /></button>}
+        {edges.right && <button type="button" aria-label="Next stories" onClick={() => move(1)}
+          className="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-lg"><ChevronRight /></button>}
+      </div>
+    </div>
+  )
+}
+
 /**
  * Pass `youtubeUrl` (playlist or channel link) or set VITE_STORIES_YOUTUBE_URL.
  * With neither, or while the channel is empty, "coming soon" cards are shown.
@@ -149,7 +197,6 @@ export default function Stories({ youtubeUrl }: { youtubeUrl?: string }) {
 
   const videos = data?.videos ?? []
   const rest = videos.slice(3)
-  const [visible, setVisible] = useState(PAGE_SIZE)
   const [playing, setPlaying] = useState<Video | null>(null)
 
   return (
@@ -196,29 +243,7 @@ export default function Stories({ youtubeUrl }: { youtubeUrl?: string }) {
         </div>
       </div>
 
-      {rest.length > 0 && (
-        <div className="mt-20">
-          <h2 className="mb-6 text-2xl font-bold text-slate-900">More stories</h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {rest.slice(0, visible).map((video) => (
-              <div key={video.id} className="aspect-9/16">
-                <StoryCard video={video} onOpen={setPlaying} />
-              </div>
-            ))}
-          </div>
-          {visible < rest.length && (
-            <div className="mt-8 text-center">
-              <button
-                type="button"
-                onClick={() => setVisible((v) => v + PAGE_SIZE)}
-                className="rounded-full border border-brand-green/30 px-6 py-2.5 text-sm font-medium text-brand-green transition-colors hover:bg-brand-green/10"
-              >
-                Show more
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      {rest.length > 0 && <StoriesShelf videos={rest} onOpen={setPlaying} />}
 
       {playing && <Player video={playing} onClose={() => setPlaying(null)} />}
     </section>

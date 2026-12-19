@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { ArrowUpRight, MessageCircle, Send, X } from "lucide-react"
 import useSWRMutation from "swr/mutation"
+import { openHumanChat } from "@/lib/tawk"
 
 type Msg = { role: "user" | "assistant"; content: string }
 
@@ -379,6 +380,16 @@ export default function ChatWidget() {
             </div>
             <p className="mt-2 text-center text-xs text-slate-500">
               Need a person?{" "}
+              {import.meta.env.VITE_TAWK_PROPERTY_ID && import.meta.env.VITE_TAWK_WIDGET_ID && (
+                <button type="button" className="mr-2 font-medium text-brand-green hover:underline"
+                  onClick={() => {
+                    void openHumanChat().then(() => setOpen(false)).catch(() => {
+                      setError("Live chat could not be loaded. Please use the contact page.")
+                    })
+                  }}>
+                  Talk to a Human
+                </button>
+              )}
               <Link
                 to="/contact"
                 onClick={() => setOpen(false)}
