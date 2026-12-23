@@ -46,7 +46,8 @@ export function ipHash(ip: string): string {
  * approved frontend hostname must all match. Tokens are single-use, so a replay fails here.
  */
 export async function verifyTurnstile(token: unknown, ip: string, expectedAction: string): Promise<boolean> {
-  if (process.env.SKIP_TURNSTILE === '1') return true; // local development only
+  const local = !['production', 'preview'].includes(process.env.VERCEL_ENV ?? '')
+  if (local && process.env.SKIP_TURNSTILE === '1') return true // local development only
   const secret = process.env.TURNSTILE_SECRET;
   const hostnames = new Set(
     (process.env.TURNSTILE_HOSTNAMES ?? '').split(',').map((h) => h.trim()).filter(Boolean),

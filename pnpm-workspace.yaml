@@ -1,5 +1,9 @@
-packages: []
+packages:
+  - apps/*
+  - packages/*
 
+nodeLinker: hoisted
+ 
 allowBuilds:
   esbuild: true
   msw: false
