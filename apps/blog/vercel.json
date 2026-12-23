@@ -1,0 +1,3 @@
+{
+  "ignoreCommand": "bash ../../scripts/vercel-ignore.sh apps/blog packages package.json pnpm-lock.yaml pnpm-workspace.yaml"
+}
