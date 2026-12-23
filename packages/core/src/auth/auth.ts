@@ -15,9 +15,10 @@ export const createAuth = (sendCode: SendCode) =>
       type: "sqlite",
     },
     baseURL:
-      process.env.VERCEL_ENV === "preview"
+      process.env.VERCEL_ENV === "preview" && process.env.VERCEL_BRANCH_URL
         ? `https://${process.env.VERCEL_BRANCH_URL}`
         : process.env.BETTER_AUTH_URL,
+
     user: {
       additionalFields: {
         // input: false stops people making themselves moderators

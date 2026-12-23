@@ -17,9 +17,16 @@ function emailLimiter() {
   }
 
   const redisClient = new Redis(url, {
-    maxRetriesPerRequest: 1,
+    maxRetriesPerRequest: 3,
+    connectTimeout: 5000,
     enableReadyCheck: false,
+    ...(url.startsWith('rediss://') ? { tls: { rejectUnauthorized: false } } : {}),
   })
+
+  redisClient.on('error', (err) => {
+    console.error('[Redis connection error]', err.message)
+  })
+
 
   cachedLimiter = new RateLimiterRedis({
     storeClient: redisClient,
