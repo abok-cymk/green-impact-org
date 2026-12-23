@@ -12,4 +12,5 @@ onlyBuiltDependencies:
   - esbuild
 
 overrides:
+  'sanitize-html>htmlparser2': 10.1.0
   'react-router>cookie': '^1.1.1'
