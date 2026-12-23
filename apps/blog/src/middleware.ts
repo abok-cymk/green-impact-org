@@ -5,7 +5,7 @@ import { getAuth } from './lib/container'
 export const onRequest = defineMiddleware(async ({ url, request, locals, redirect, isPrerendered }, next) => {
   const path = url.pathname.replace(/\/$/, '')
   const moderatorOnly = path === '/review' || path.startsWith('/review/')
-  if (isPrerendered || !(moderatorOnly || path === '/account')) return next()
+  if (isPrerendered || !(moderatorOnly || path === '/account' || path === '/write')) return next()
 
   const session = await getAuth().api.getSession({ headers: request.headers })
   if (!session) return redirect('/sign-in')
