@@ -1,0 +1,36 @@
+---
+import Page from '../layouts/Page.astro'
+import { clean } from '@gii/core/posts/check'
+import { hasConfirmedAge, submitPost } from '@gii/core/posts'
+export const prerender = false
+
+const userId = Astro.locals.user!.id
+let error = ''
+let title = ''
+let body = ''
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData()
+  title = clean(form.get('title'))
+  body = clean(form.get('body'))
+  const result = await submitPost(userId, { title, body }, form.get('adult') === 'yes')
+  if (!result.error) return Astro.redirect(`/account?sent=${result.status}`, 303)
+  error = result.error
+}
+const confirmed = await hasConfirmedAge(userId)
+---
+<Page title="Write a post">
+  {error && <p role="alert">{error}</p>}
+  <form method="post">
+    <label for="title">Title</label>
+    <input id="title" name="title" value={title} minlength="5" maxlength="120" required />
+    <label for="body">Post (Markdown works)</label>
+    <textarea id="body" name="body" rows="12" minlength="20" maxlength="8000" required>{body}</textarea>
+    {!confirmed && <label><input type="checkbox" name="adult" value="yes" required /> I am 18 or older</label>}
+    <p>An automated service and our moderators check posts. Do not include personal details.</p>
+    <button>Send post</button>
+  </form>
+</Page>
+<style>
+  textarea { width: 100%; box-sizing: border-box; font: inherit; }
+  input[type='checkbox'] { width: auto; }
+</style>

@@ -1,5 +1,5 @@
 declare namespace App {
   interface Locals {
-    user?: { email: string; role?: string | null }
+    user?: { id: string; email: string; role?: string | null }
   }
 }

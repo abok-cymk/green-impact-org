@@ -6,7 +6,9 @@
   "exports": {
     "./auth": "./src/auth/auth.ts",
     "./roles": "./src/auth/roles.ts",
-    "./email": "./src/email/sign-in-code.ts"
+    "./email": "./src/email/sign-in-code.ts",
+    "./posts": "./src/posts/store.ts",
+    "./posts/check": "./src/posts/check.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

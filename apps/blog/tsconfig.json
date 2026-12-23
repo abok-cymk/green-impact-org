@@ -11,6 +11,6 @@
     "strictNullChecks": true,
     "jsx": "react-jsx",
     "jsxImportSource": "react",
-    "types": ["node"]
+    "types": ["node", "sanitize-html"]
   }
 }

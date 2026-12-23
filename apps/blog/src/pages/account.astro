@@ -1,11 +1,17 @@
 ---
 import Page from '../layouts/Page.astro'
 import { canModerate } from '@gii/core/roles'
+import { myPosts } from '@gii/core/posts'
 export const prerender = false
 const user = Astro.locals.user!
+const posts = await myPosts(user.id)
+const sent = Astro.url.searchParams.get('sent')
 ---
 <Page title="Your account">
+  {sent && <p role="status">{sent === 'published' ? 'Your post is published.' : 'Your post is waiting for review.'}</p>}
   <p>Signed in as {user.email}.</p>
+  <p><a href="/write">Write a post</a></p>
+  <ul>{posts.map((p) => <li>{p.status === 'published' ? <a href={`/community/${p.id}`}>{p.title}</a> : p.title} ({p.status === 'held' ? 'waiting for review' : p.status})</li>)}</ul>
   {canModerate(user.role) && <p><a href="/review">Review held posts</a></p>}
   <button id="out">Sign out</button>
 </Page>
