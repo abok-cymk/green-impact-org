@@ -1,0 +1,68 @@
+---
+import Page from '../layouts/Page.astro'
+export const prerender = false
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY
+---
+<Page title="Sign in">
+  <p>We’ll email you a 6-digit code. You don’t need a password.</p>
+  <form id="ask">
+    <label for="email">Email address</label>
+    <input id="email" name="email" type="email" autocomplete="email" required />
+    <div class="cf-turnstile" data-sitekey={siteKey}></div>
+    <button>Email me a code</button>
+  </form>
+  <form id="verify" hidden>
+    <label for="otp">Code from your email</label>
+    <input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+    <button>Sign in</button>
+    <p><a href="/sign-in">Request a new code</a></p>
+  </form>
+  <p id="status" role="status"></p>
+</Page>
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script>
+  const ask = document.querySelector<HTMLFormElement>('#ask')!
+  const verify = document.querySelector<HTMLFormElement>('#verify')!
+  const status = document.querySelector('#status')!
+  let email = ''
+
+  async function post(path: string, body: object, headers: Record<string, string> = {}) {
+    const res = await fetch(`/api/auth${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    })
+    if (res.ok) return
+    const data = await res.json().catch(() => ({}))
+    throw new Error(data.message ?? 'Something went wrong. Try again.')
+  }
+
+  function handle(form: HTMLFormElement, run: (data: FormData) => Promise<void>) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      const button = form.querySelector('button')!
+      button.disabled = true
+      status.textContent = ''
+      try {
+        await run(new FormData(form))
+      } catch (error) {
+        status.textContent = (error as Error).message
+        ;(window as any).turnstile?.reset()
+      }
+      button.disabled = false
+    })
+  }
+
+  handle(ask, async (data) => {
+    email = String(data.get('email'))
+    const token = String(data.get('cf-turnstile-response') ?? '')
+    await post('/email-otp/send-verification-otp', { email, type: 'sign-in' }, { 'x-captcha-response': token })
+    ask.hidden = true
+    verify.hidden = false
+    status.textContent = `Code sent to ${email}.`
+  })
+  handle(verify, async (data) => {
+    await post('/sign-in/email-otp', { email, otp: data.get('otp') })
+    location.assign('/account')
+  })
+</script>

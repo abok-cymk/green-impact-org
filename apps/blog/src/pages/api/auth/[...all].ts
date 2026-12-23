@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro'
-import { auth } from '../../../lib/container'
+import { getAuth } from '../../../lib/container'
 
 export const prerender = false
-export const ALL: APIRoute = ({ request }) => auth.handler(request)
+export const ALL: APIRoute = ({ request }) => getAuth().handler(request)

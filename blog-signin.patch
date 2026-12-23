@@ -1,0 +1,479 @@
+diff --git a/apps/blog/package.json b/apps/blog/package.json
+index 90dde0e..3387ee2 100644
+--- a/apps/blog/package.json
++++ b/apps/blog/package.json
+@@ -17,7 +17,6 @@
+     "@astrojs/rss": "^4.0.20",
+     "@astrojs/sitemap": "^3.7.8",
+     "@astrojs/vercel": "^12.0.3",
+-    "@better-auth/infra": "^0.4.36",
+     "@gii/core": "workspace:*",
+     "@libsql/client": "^0.18.0",
+     "@libsql/kysely-libsql": "^0.4.1",
+@@ -39,4 +38,4 @@
+     "sharp": "^0.35.0",
+     "zod": "^4.6.7"
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/apps/blog/src/components/Header.astro b/apps/blog/src/components/Header.astro
+index 364f2fc..7626c2d 100644
+--- a/apps/blog/src/components/Header.astro
++++ b/apps/blog/src/components/Header.astro
+@@ -1,87 +1,20 @@
+ ---
+-import { SITE_TITLE } from '../consts';
+-import HeaderLink from './HeaderLink.astro';
++import { SITE_TITLE } from '../consts'
++import HeaderLink from './HeaderLink.astro'
+ ---
+-
+ <header>
+-	<nav>
+-		<h2>
+-			<a href="/">{SITE_TITLE}</a>
+-		</h2>
+-		<div class="internal-links">
+-			<HeaderLink href="/">Home</HeaderLink>
+-			<HeaderLink href="/blog">Blog</HeaderLink>
+-			<HeaderLink href="/about">About</HeaderLink>
+-		</div>
+-		<div class="social-links">
+-			<a href="https://m.webtoo.ls/@astro" target="_blank">
+-				<span class="sr-only">Follow Astro on Mastodon</span>
+-				<svg viewBox="0 0 16 16" aria-hidden="true" width="32" height="32">
+-					<path
+-						fill="currentColor"
+-						d="M11.19 12.195c2.016-.24 3.77-1.475 3.99-2.603.348-1.778.32-4.339.32-4.339 0-3.47-2.286-4.488-2.286-4.488C12.062.238 10.083.017 8.027 0h-.05C5.92.017 3.942.238 2.79.765c0 0-2.285 1.017-2.285 4.488l-.002.662c-.004.64-.007 1.35.011 2.091.083 3.394.626 6.74 3.78 7.57 1.454.383 2.703.463 3.709.408 1.823-.1 2.847-.647 2.847-.647l-.06-1.317s-1.303.41-2.767.36c-1.45-.05-2.98-.156-3.215-1.928a3.614 3.614 0 0 1-.033-.496s1.424.346 3.228.428c1.103.05 2.137-.064 3.188-.189zm1.613-2.47H11.13v-4.08c0-.859-.364-1.295-1.091-1.295-.804 0-1.207.517-1.207 1.541v2.233H7.168V5.89c0-1.024-.403-1.541-1.207-1.541-.727 0-1.091.436-1.091 1.296v4.079H3.197V5.522c0-.859.22-1.541.66-2.046.456-.505 1.052-.764 1.793-.764.856 0 1.504.328 1.933.983L8 4.39l.417-.695c.429-.655 1.077-.983 1.934-.983.74 0 1.336.259 1.791.764.442.505.661 1.187.661 2.046v4.203z"
+-					></path>
+-				</svg>
+-			</a>
+-			<a href="https://twitter.com/astrodotbuild" target="_blank">
+-				<span class="sr-only">Follow Astro on Twitter</span>
+-				<svg viewBox="0 0 16 16" aria-hidden="true" width="32" height="32">
+-					<path
+-						fill="currentColor"
+-						d="M5.026 15c6.038 0 9.341-5.003 9.341-9.334 0-.14 0-.282-.006-.422A6.685 6.685 0 0 0 16 3.542a6.658 6.658 0 0 1-1.889.518 3.301 3.301 0 0 0 1.447-1.817 6.533 6.533 0 0 1-2.087.793A3.286 3.286 0 0 0 7.875 6.03a9.325 9.325 0 0 1-6.767-3.429 3.289 3.289 0 0 0 1.018 4.382A3.323 3.323 0 0 1 .64 6.575v.045a3.288 3.288 0 0 0 2.632 3.218 3.203 3.203 0 0 1-.865.115 3.23 3.23 0 0 1-.614-.057 3.283 3.283 0 0 0 3.067 2.277A6.588 6.588 0 0 1 .78 13.58a6.32 6.32 0 0 1-.78-.045A9.344 9.344 0 0 0 5.026 15z"
+-					></path>
+-				</svg>
+-			</a>
+-			<a href="https://github.com/withastro/astro" target="_blank">
+-				<span class="sr-only">Go to Astro's GitHub repo</span>
+-				<svg viewBox="0 0 16 16" aria-hidden="true" width="32" height="32">
+-					<path
+-						fill="currentColor"
+-						d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+-					></path>
+-				</svg>
+-			</a>
+-		</div>
+-	</nav>
++  <nav>
++    <h2><a href="/">{SITE_TITLE}</a></h2>
++    <div class="internal-links">
++      <HeaderLink href="/blog">Posts</HeaderLink>
++      <HeaderLink href="/account">Account</HeaderLink>
++    </div>
++    <a href="https://www.greenimpactinnovators.works">Main site</a>
++  </nav>
+ </header>
+ <style>
+-	header {
+-		margin: 0;
+-		padding: 0 1em;
+-		background: white;
+-		box-shadow: 0 2px 8px rgba(var(--black), 5%);
+-	}
+-	h2 {
+-		margin: 0;
+-		font-size: 1em;
+-	}
+-
+-	h2 a,
+-	h2 a.active {
+-		text-decoration: none;
+-	}
+-	nav {
+-		display: flex;
+-		align-items: center;
+-		justify-content: space-between;
+-	}
+-	nav a {
+-		padding: 1em 0.5em;
+-		color: var(--black);
+-		border-bottom: 4px solid transparent;
+-		text-decoration: none;
+-	}
+-	nav a.active {
+-		text-decoration: none;
+-		border-bottom-color: var(--accent);
+-	}
+-	.social-links,
+-	.social-links a {
+-		display: flex;
+-	}
+-	@media (max-width: 720px) {
+-		.social-links {
+-			display: none;
+-		}
+-	}
++  header { padding: 0 1em; background: #fff; box-shadow: 0 1px 0 #d8e2da; }
++  nav { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
++  h2 { margin: 0; font-size: 1.1rem; }
++  nav a { padding: 1em .4em; display: inline-block; text-decoration: none; color: #173d29; }
+ </style>
+diff --git a/apps/blog/src/consts.ts b/apps/blog/src/consts.ts
+index 0df8a61..6640858 100644
+--- a/apps/blog/src/consts.ts
++++ b/apps/blog/src/consts.ts
+@@ -1,5 +1,2 @@
+-// Place any global data in this file.
+-// You can import this data from anywhere in your site by using the `import` keyword.
+-
+-export const SITE_TITLE = 'Astro Blog';
+-export const SITE_DESCRIPTION = 'Welcome to my website!';
++export const SITE_TITLE = 'GII Blog'
++export const SITE_DESCRIPTION = 'Horticulture, farming and climate action with Green Impact Innovators.'
+diff --git a/apps/blog/src/env.d.ts b/apps/blog/src/env.d.ts
+new file mode 100644
+index 0000000..5d6da88
+--- /dev/null
++++ b/apps/blog/src/env.d.ts
+@@ -0,0 +1,5 @@
++declare namespace App {
++  interface Locals {
++    user?: { email: string; role?: string | null }
++  }
++}
+diff --git a/apps/blog/src/layouts/Page.astro b/apps/blog/src/layouts/Page.astro
+new file mode 100644
+index 0000000..cbd416c
+--- /dev/null
++++ b/apps/blog/src/layouts/Page.astro
+@@ -0,0 +1,20 @@
++---
++import BaseHead from '../components/BaseHead.astro'
++import Header from '../components/Header.astro'
++const { title } = Astro.props
++---
++<html lang="en">
++  <head><BaseHead title={title} description={title} /><meta name="robots" content="noindex" /></head>
++  <body>
++    <Header />
++    <main class="narrow"><h1>{title}</h1><slot /></main>
++  </body>
++</html>
++<style is:global>
++  .narrow { max-width: 26rem; }
++  .narrow label { display: block; margin: 1rem 0 .25rem; }
++  .narrow input { width: 100%; box-sizing: border-box; font: inherit; padding: .6rem; border: 1px solid #6b7c70; border-radius: 4px; }
++  .narrow button { font: inherit; margin-top: 1rem; padding: .6rem 1.2rem; border: 0; border-radius: 4px; background: #1f5c3a; color: #fff; cursor: pointer; }
++  .narrow button:disabled { opacity: .6; }
++  .narrow :focus-visible { outline: 3px solid #c98a12; outline-offset: 2px; }
++</style>
+diff --git a/apps/blog/src/lib/container.ts b/apps/blog/src/lib/container.ts
+index 32b5360..058aaed 100644
+--- a/apps/blog/src/lib/container.ts
++++ b/apps/blog/src/lib/container.ts
+@@ -1,6 +1,11 @@
+ import { createAuth } from '@gii/core/auth'
++import { sendSignInCode } from '@gii/core/email'
+ 
+-export const auth = createAuth(async (email, code) => {
++const build = () => createAuth(async (email, code) => {
+   if (import.meta.env.DEV) console.log(`[dev] code for ${email}: ${code}`)
+-  else throw new Error('Email sender not wired yet')
+-})
+\ No newline at end of file
++  else await sendSignInCode(email, code)
++})
++
++let instance: ReturnType<typeof build>
++// Built on first request, so a build does not need database credentials.
++export const getAuth = () => (instance ??= build())
+diff --git a/apps/blog/src/middleware.ts b/apps/blog/src/middleware.ts
+new file mode 100644
+index 0000000..1330d0d
+--- /dev/null
++++ b/apps/blog/src/middleware.ts
+@@ -0,0 +1,17 @@
++import { canModerate } from '@gii/core/roles'
++import { defineMiddleware } from 'astro:middleware'
++import { getAuth } from './lib/container'
++
++export const onRequest = defineMiddleware(async ({ url, request, locals, redirect, isPrerendered }, next) => {
++  const path = url.pathname.replace(/\/$/, '')
++  const moderatorOnly = path === '/review' || path.startsWith('/review/')
++  if (isPrerendered || !(moderatorOnly || path === '/account')) return next()
++
++  const session = await getAuth().api.getSession({ headers: request.headers })
++  if (!session) return redirect('/sign-in')
++  if (moderatorOnly && !canModerate(session.user.role)) return new Response('Not allowed', { status: 403 })
++  locals.user = session.user
++  const response = await next()
++  response.headers.set('Cache-Control', 'private, no-store')
++  return response
++})
+diff --git a/apps/blog/src/pages/account.astro b/apps/blog/src/pages/account.astro
+new file mode 100644
+index 0000000..61e8af8
+--- /dev/null
++++ b/apps/blog/src/pages/account.astro
+@@ -0,0 +1,17 @@
++---
++import Page from '../layouts/Page.astro'
++import { canModerate } from '@gii/core/roles'
++export const prerender = false
++const user = Astro.locals.user!
++---
++<Page title="Your account">
++  <p>Signed in as {user.email}.</p>
++  {canModerate(user.role) && <p><a href="/review">Review held posts</a></p>}
++  <button id="out">Sign out</button>
++</Page>
++<script>
++  document.querySelector('#out')!.addEventListener('click', async () => {
++    const res = await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
++    if (res.ok) location.assign('/sign-in')
++  })
++</script>
+diff --git a/apps/blog/src/pages/api/auth/[...all].ts b/apps/blog/src/pages/api/auth/[...all].ts
+index 26901e7..8e48de0 100644
+--- a/apps/blog/src/pages/api/auth/[...all].ts
++++ b/apps/blog/src/pages/api/auth/[...all].ts
+@@ -1,5 +1,5 @@
+ import type { APIRoute } from 'astro'
+-import { auth } from '../../../lib/container'
++import { getAuth } from '../../../lib/container'
+ 
+ export const prerender = false
+-export const ALL: APIRoute = ({ request }) => auth.handler(request)
+\ No newline at end of file
++export const ALL: APIRoute = ({ request }) => getAuth().handler(request)
+\ No newline at end of file
+diff --git a/apps/blog/src/pages/review.astro b/apps/blog/src/pages/review.astro
+new file mode 100644
+index 0000000..2605576
+--- /dev/null
++++ b/apps/blog/src/pages/review.astro
+@@ -0,0 +1,5 @@
++---
++import Page from '../layouts/Page.astro'
++export const prerender = false
++---
++<Page title="Review posts"><p>No posts are waiting. Held posts will appear here.</p></Page>
+diff --git a/apps/blog/src/pages/sign-in.astro b/apps/blog/src/pages/sign-in.astro
+new file mode 100644
+index 0000000..4ecbad7
+--- /dev/null
++++ b/apps/blog/src/pages/sign-in.astro
+@@ -0,0 +1,68 @@
++---
++import Page from '../layouts/Page.astro'
++export const prerender = false
++const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY
++---
++<Page title="Sign in">
++  <p>We’ll email you a 6-digit code. You don’t need a password.</p>
++  <form id="ask">
++    <label for="email">Email address</label>
++    <input id="email" name="email" type="email" autocomplete="email" required />
++    <div class="cf-turnstile" data-sitekey={siteKey}></div>
++    <button>Email me a code</button>
++  </form>
++  <form id="verify" hidden>
++    <label for="otp">Code from your email</label>
++    <input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
++    <button>Sign in</button>
++    <p><a href="/sign-in">Request a new code</a></p>
++  </form>
++  <p id="status" role="status"></p>
++</Page>
++<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
++<script>
++  const ask = document.querySelector<HTMLFormElement>('#ask')!
++  const verify = document.querySelector<HTMLFormElement>('#verify')!
++  const status = document.querySelector('#status')!
++  let email = ''
++
++  async function post(path: string, body: object, headers: Record<string, string> = {}) {
++    const res = await fetch(`/api/auth${path}`, {
++      method: 'POST',
++      headers: { 'content-type': 'application/json', ...headers },
++      body: JSON.stringify(body),
++    })
++    if (res.ok) return
++    const data = await res.json().catch(() => ({}))
++    throw new Error(data.message ?? 'Something went wrong. Try again.')
++  }
++
++  function handle(form: HTMLFormElement, run: (data: FormData) => Promise<void>) {
++    form.addEventListener('submit', async (event) => {
++      event.preventDefault()
++      const button = form.querySelector('button')!
++      button.disabled = true
++      status.textContent = ''
++      try {
++        await run(new FormData(form))
++      } catch (error) {
++        status.textContent = (error as Error).message
++        ;(window as any).turnstile?.reset()
++      }
++      button.disabled = false
++    })
++  }
++
++  handle(ask, async (data) => {
++    email = String(data.get('email'))
++    const token = String(data.get('cf-turnstile-response') ?? '')
++    await post('/email-otp/send-verification-otp', { email, type: 'sign-in' }, { 'x-captcha-response': token })
++    ask.hidden = true
++    verify.hidden = false
++    status.textContent = `Code sent to ${email}.`
++  })
++  handle(verify, async (data) => {
++    await post('/sign-in/email-otp', { email, otp: data.get('otp') })
++    location.assign('/account')
++  })
++</script>
+diff --git a/apps/blog/vercel.json b/apps/blog/vercel.json
+index da89494..bbd445f 100644
+--- a/apps/blog/vercel.json
++++ b/apps/blog/vercel.json
+@@ -1,3 +1,22 @@
+ {
+-  "ignoreCommand": "bash ../../scripts/vercel-ignore.sh apps/blog packages package.json pnpm-lock.yaml pnpm-workspace.yaml"
+-}
+\ No newline at end of file
++  "ignoreCommand": "bash ../../scripts/vercel-ignore.sh apps/blog packages package.json pnpm-lock.yaml pnpm-workspace.yaml",
++  "headers": [
++    {
++      "source": "/(.*)",
++      "headers": [
++        {
++          "key": "X-Frame-Options",
++          "value": "DENY"
++        },
++        {
++          "key": "X-Content-Type-Options",
++          "value": "nosniff"
++        },
++        {
++          "key": "Referrer-Policy",
++          "value": "strict-origin-when-cross-origin"
++        }
++      ]
++    }
++  ]
++}
+diff --git a/packages/core/package.json b/packages/core/package.json
+index 05a4f4f..b9c23d7 100644
+--- a/packages/core/package.json
++++ b/packages/core/package.json
+@@ -4,15 +4,21 @@
+   "private": true,
+   "type": "module",
+   "exports": {
+-    "./auth": "./src/auth/auth.ts"
++    "./auth": "./src/auth/auth.ts",
++    "./roles": "./src/auth/roles.ts",
++    "./email": "./src/email/sign-in-code.ts"
+   },
+   "dependencies": {
+     "@libsql/client": "^0.18.0",
+     "@libsql/kysely-libsql": "^0.4.1",
+     "better-auth": "^1.7.31",
+-    "kysely": "^0.29.10"
++    "kysely": "^0.29.10",
++    "@upstash/ratelimit": "^2.0.8",
++    "@upstash/redis": "^1.38.2",
++    "disposable-email-domains": "^1.0.62",
++    "resend": "^6.19.0"
+   },
+   "devDependencies": {
+     "@types/node": "^24.13.3"
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/packages/core/src/auth/auth.ts b/packages/core/src/auth/auth.ts
+index bd677b6..af8f058 100644
+--- a/packages/core/src/auth/auth.ts
++++ b/packages/core/src/auth/auth.ts
+@@ -1,6 +1,7 @@
+ import { betterAuth } from "better-auth"
+ import { captcha, emailOTP } from "better-auth/plugins"
+ import { LibsqlDialect } from "@libsql/kysely-libsql"
++import { guardCodeRequest } from "./guard"
+ 
+ type SendCode = (email: string, code: string) => Promise<void>
+ 
+@@ -26,6 +27,7 @@ export const createAuth = (sendCode: SendCode) =>
+     session: { expiresIn: 60 * 60 * 24 * 7 },
+     // memory limits do not survive serverless restarts
+     rateLimit: { enabled: true, storage: "database" },
++    hooks: { before: guardCodeRequest },
+     plugins: [
+       emailOTP({
+         otpLength: 6,
+diff --git a/packages/core/src/auth/guard.ts b/packages/core/src/auth/guard.ts
+new file mode 100644
+index 0000000..4097dd7
+--- /dev/null
++++ b/packages/core/src/auth/guard.ts
+@@ -0,0 +1,30 @@
++import { Ratelimit } from '@upstash/ratelimit'
++import { Redis } from '@upstash/redis'
++import { APIError, createAuthMiddleware } from 'better-auth/api'
++import domains from 'disposable-email-domains'
++
++const disposable = new Set<string>(domains)
++
++function emailLimiter() {
++  const url = process.env.LAYERBASE_REDIS_REST_URL
++  const token = process.env.LAYERBASE_REDIS_REST_TOKEN
++  if (!url || !token) return null
++  return new Ratelimit({ redis: new Redis({ url, token }), limiter: Ratelimit.slidingWindow(3, '10 m'), prefix: 'blog:otp' })
++}
++
++// Runs before a code is sent. On Vercel, a missing limiter blocks sending.
++export const guardCodeRequest = createAuthMiddleware(async (ctx) => {
++  if (ctx.path !== '/email-otp/send-verification-otp') return
++  const email = String(ctx.body?.email ?? '').trim().toLowerCase()
++  if (disposable.has(email.split('@')[1] ?? '')) {
++    throw new APIError('BAD_REQUEST', { message: 'Use a permanent email address.' })
++  }
++  const limiter = emailLimiter()
++  if (!limiter) {
++    if (process.env.VERCEL) throw new APIError('SERVICE_UNAVAILABLE', { message: 'Sign-in is unavailable.' })
++    return
++  }
++  if (!(await limiter.limit(email)).success) {
++    throw new APIError('TOO_MANY_REQUESTS', { message: 'Too many codes. Try again in 10 minutes.' })
++  }
++})
+diff --git a/packages/core/src/auth/roles.ts b/packages/core/src/auth/roles.ts
+new file mode 100644
+index 0000000..a3dece0
+--- /dev/null
++++ b/packages/core/src/auth/roles.ts
+@@ -0,0 +1 @@
++export const canModerate = (role?: string | null) => role === 'admin' || role === 'moderator'
+diff --git a/packages/core/src/email/sign-in-code.ts b/packages/core/src/email/sign-in-code.ts
+new file mode 100644
+index 0000000..07de44d
+--- /dev/null
++++ b/packages/core/src/email/sign-in-code.ts
+@@ -0,0 +1,11 @@
++import { Resend } from 'resend'
++
++export async function sendSignInCode(email: string, code: string) {
++  const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
++    from: process.env.MAIL_FROM!,
++    to: email,
++    subject: 'Your GII Blog sign-in code',
++    text: `Your code is ${code}. It works for 5 minutes. If you did not ask for it, ignore this email.`,
++  })
++  if (error) throw new Error(error.message)
++}
