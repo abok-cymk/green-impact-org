@@ -1,15 +1,21 @@
 ---
 import { marked } from 'marked'
 import sanitize from 'sanitize-html'
-import { publishedPost } from '@gii/core/posts'
+import { canModerate } from '@gii/core/roles'
+import { viewPost } from '@gii/core/posts'
 import Page from '../../layouts/Page.astro'
 export const prerender = false
 
-const post = await publishedPost(Astro.params.id!)
+const user = Astro.locals.user
+const post = await viewPost(Astro.params.id!, user?.id, canModerate(user?.role))
 if (!post) return new Response('Not found', { status: 404 })
 const html = sanitize(await marked.parse(String(post.body_md)), {
   transformTags: { a: sanitize.simpleTransform('a', { rel: 'nofollow ugc noopener' }) },
   allowedAttributes: { a: ['href', 'rel'] },
 })
 ---
-<Page title={String(post.title)}><Fragment set:html={html} /></Page>
+<Page title={String(post.title)}>
+  {post.status === 'held' && <p role="status">Waiting for review. It is not public yet.</p>}
+  {post.status === 'rejected' && <p role="status">This post was not approved.</p>}
+  <Fragment set:html={html} />
+</Page>
