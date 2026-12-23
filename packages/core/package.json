@@ -11,11 +11,13 @@
   "dependencies": {
     "@libsql/client": "^0.18.0",
     "@libsql/kysely-libsql": "^0.4.1",
-    "better-auth": "^1.7.31",
-    "kysely": "^0.29.10",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.38.2",
+    "better-auth": "^1.7.31",
     "disposable-email-domains": "^1.0.62",
+    "ioredis": "^6.2.0",
+    "kysely": "^0.29.10",
+    "rate-limiter-flexible": "^11.9.0",
     "resend": "^6.19.0"
   },
   "devDependencies": {
