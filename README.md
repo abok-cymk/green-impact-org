@@ -19,10 +19,3 @@ To use the components in your app, import them as follows:
 ```tsx
 import { Button } from "@/components/ui/button"
 ```
-
-The Turnstile widget is already created. Finish integrating it into this project.
-
-Site key: 0x4AAAAAAGzx2wJVcnvpGm1e
-
-Fetch and follow the existing-widget flow:
-https://developers.cloudflare.com/turnstile/spin/prompt.md
