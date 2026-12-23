@@ -1,0 +1,17 @@
+---
+import Page from '../layouts/Page.astro'
+import { canModerate } from '@gii/core/roles'
+export const prerender = false
+const user = Astro.locals.user!
+---
+<Page title="Your account">
+  <p>Signed in as {user.email}.</p>
+  {canModerate(user.role) && <p><a href="/review">Review held posts</a></p>}
+  <button id="out">Sign out</button>
+</Page>
+<script>
+  document.querySelector('#out')!.addEventListener('click', async () => {
+    const res = await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+    if (res.ok) location.assign('/sign-in')
+  })
+</script>

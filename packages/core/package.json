@@ -4,13 +4,19 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./auth": "./src/auth/auth.ts"
+    "./auth": "./src/auth/auth.ts",
+    "./roles": "./src/auth/roles.ts",
+    "./email": "./src/email/sign-in-code.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
     "@libsql/kysely-libsql": "^0.4.1",
     "better-auth": "^1.7.31",
-    "kysely": "^0.29.10"
+    "kysely": "^0.29.10",
+    "@upstash/ratelimit": "^2.0.8",
+    "@upstash/redis": "^1.38.2",
+    "disposable-email-domains": "^1.0.62",
+    "resend": "^6.19.0"
   },
   "devDependencies": {
     "@types/node": "^24.13.3"

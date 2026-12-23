@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth"
 import { captcha, emailOTP } from "better-auth/plugins"
 import { LibsqlDialect } from "@libsql/kysely-libsql"
+import { guardCodeRequest } from "./guard"
 
 type SendCode = (email: string, code: string) => Promise<void>
 
@@ -26,6 +27,7 @@ export const createAuth = (sendCode: SendCode) =>
     session: { expiresIn: 60 * 60 * 24 * 7 },
     // memory limits do not survive serverless restarts
     rateLimit: { enabled: true, storage: "database" },
+    hooks: { before: guardCodeRequest },
     plugins: [
       emailOTP({
         otpLength: 6,
