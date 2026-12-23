@@ -1,0 +1,12 @@
+---
+import { publishedPosts } from '@gii/core/posts'
+import Page from '../../layouts/Page.astro'
+export const prerender = false
+
+const posts = await publishedPosts()
+---
+<Page title="Community posts">
+  {!posts.length && <p>No community posts yet.</p>}
+  <ul>{posts.map((p) => <li><a href={`/community/${p.id}`}>{p.title}</a></li>)}</ul>
+  <p><a href="/write">Write a post</a></p>
+</Page>

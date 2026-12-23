@@ -24,9 +24,18 @@ export async function submitPost(userId: string, draft: Draft, confirmedAge: boo
   const inserted = await db().execute({
     sql: `INSERT INTO posts (id, author_id, title, body_md)
           SELECT ?, ?, ?, ?
-          WHERE (SELECT count(*) FROM posts WHERE author_id = ? AND created_at > datetime('now', '-1 day')) < ?`,
-    args: [id, userId, draft.title, draft.body, userId, DAILY_LIMIT],
+          WHERE NOT EXISTS (SELECT 1 FROM posts WHERE author_id = ? AND title = ? AND body_md = ? AND status != 'rejected')
+            AND (SELECT count(*) FROM posts WHERE author_id = ? AND created_at > datetime('now', '-1 day')) < ?`,
+    args: [id, userId, draft.title, draft.body, userId, draft.title, draft.body, userId, DAILY_LIMIT],
   })
+  if (!inserted.rowsAffected) {
+    // A repeat click or resend: point to the copy already saved, with no second check or alert.
+    const same = await db().execute({
+      sql: "SELECT id, status FROM posts WHERE author_id = ? AND title = ? AND body_md = ? AND status != 'rejected' LIMIT 1",
+      args: [userId, draft.title, draft.body],
+    })
+    if (same.rows[0]) return { id: String(same.rows[0].id), status: String(same.rows[0].status) }
+  }
   if (!inserted.rowsAffected) return { error: `You can send ${DAILY_LIMIT} posts a day. Try again tomorrow.` }
   if (!known) {
     await db().execute({ sql: 'INSERT OR IGNORE INTO posting_consents (user_id) VALUES (?)', args: [userId] })
@@ -76,7 +85,16 @@ export async function myPosts(userId: string) {
   return r.rows
 }
 
-export async function publishedPost(id: string) {
-  const r = await db().execute({ sql: "SELECT title, body_md FROM posts WHERE id = ? AND status = 'published'", args: [id] })
+export async function publishedPosts() {
+  const r = await db().execute("SELECT id, title, created_at FROM posts WHERE status = 'published' ORDER BY created_at DESC LIMIT 50")
+  return r.rows
+}
+
+/** Published posts are public. Others are visible only to their author and to moderators. */
+export async function viewPost(id: string, userId = '', moderator = false) {
+  const r = await db().execute({
+    sql: "SELECT title, body_md, status FROM posts WHERE id = ? AND (status = 'published' OR author_id = ? OR ?)",
+    args: [id, userId, moderator ? 1 : 0],
+  })
   return r.rows[0]
 }

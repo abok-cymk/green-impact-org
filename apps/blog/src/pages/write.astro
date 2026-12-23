@@ -13,7 +13,7 @@ if (Astro.request.method === 'POST') {
   title = clean(form.get('title'))
   body = clean(form.get('body'))
   const result = await submitPost(userId, { title, body }, form.get('adult') === 'yes')
-  if (!result.error) return Astro.redirect(`/account?sent=${result.status}`, 303)
+  if (!result.error) return Astro.redirect(`/community/${result.id}`, 303)
   error = result.error
 }
 const confirmed = await hasConfirmedAge(userId)
@@ -30,6 +30,19 @@ const confirmed = await hasConfirmedAge(userId)
     <button>Send post</button>
   </form>
 </Page>
+<script>
+  // Stops repeat clicks while the post is being checked.
+  const button = document.querySelector<HTMLButtonElement>('form button')!
+  button.form!.addEventListener('submit', () => {
+    button.disabled = true
+    button.textContent = 'Sending…'
+  })
+  // Restores the button when someone comes back with the browser's Back button.
+  addEventListener('pageshow', () => {
+    button.disabled = false
+    button.textContent = 'Send post'
+  })
+</script>
 <style>
   textarea { width: 100%; box-sizing: border-box; font: inherit; }
   input[type='checkbox'] { width: auto; }

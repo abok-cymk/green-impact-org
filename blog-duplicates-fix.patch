@@ -1,0 +1,155 @@
+diff --git a/apps/blog/src/components/Header.astro b/apps/blog/src/components/Header.astro
+index 7626c2d..83c0c57 100644
+--- a/apps/blog/src/components/Header.astro
++++ b/apps/blog/src/components/Header.astro
+@@ -7,6 +7,7 @@ import HeaderLink from './HeaderLink.astro'
+     <h2><a href="/">{SITE_TITLE}</a></h2>
+     <div class="internal-links">
+       <HeaderLink href="/blog">Posts</HeaderLink>
++      <HeaderLink href="/community">Community</HeaderLink>
+       <HeaderLink href="/account">Account</HeaderLink>
+     </div>
+     <a href="https://www.greenimpactinnovators.works">Main site</a>
+diff --git a/apps/blog/src/middleware.ts b/apps/blog/src/middleware.ts
+index a77c467..9cf9433 100644
+--- a/apps/blog/src/middleware.ts
++++ b/apps/blog/src/middleware.ts
+@@ -5,10 +5,12 @@ import { getAuth } from './lib/container'
+ export const onRequest = defineMiddleware(async ({ url, request, locals, redirect, isPrerendered }, next) => {
+   const path = url.pathname.replace(/\/$/, '')
+   const moderatorOnly = path === '/review' || path.startsWith('/review/')
+-  if (isPrerendered || !(moderatorOnly || path === '/account' || path === '/write')) return next()
++  const signInNeeded = moderatorOnly || path === '/account' || path === '/write'
++  // A post page is public, but its author and moderators also see it before approval.
++  if (isPrerendered || !(signInNeeded || path.startsWith('/community/'))) return next()
+ 
+   const session = await getAuth().api.getSession({ headers: request.headers })
+-  if (!session) return redirect('/sign-in')
++  if (!session) return signInNeeded ? redirect('/sign-in') : next()
+   if (moderatorOnly && !canModerate(session.user.role)) return new Response('Not allowed', { status: 403 })
+   locals.user = session.user
+   const response = await next()
+diff --git a/apps/blog/src/pages/community/[id].astro b/apps/blog/src/pages/community/[id].astro
+index 7a1bec4..448231a 100644
+--- a/apps/blog/src/pages/community/[id].astro
++++ b/apps/blog/src/pages/community/[id].astro
+@@ -1,15 +1,21 @@
+ ---
+ import { marked } from 'marked'
+ import sanitize from 'sanitize-html'
+-import { publishedPost } from '@gii/core/posts'
++import { canModerate } from '@gii/core/roles'
++import { viewPost } from '@gii/core/posts'
+ import Page from '../../layouts/Page.astro'
+ export const prerender = false
+ 
+-const post = await publishedPost(Astro.params.id!)
++const user = Astro.locals.user
++const post = await viewPost(Astro.params.id!, user?.id, canModerate(user?.role))
+ if (!post) return new Response('Not found', { status: 404 })
+ const html = sanitize(await marked.parse(String(post.body_md)), {
+   transformTags: { a: sanitize.simpleTransform('a', { rel: 'nofollow ugc noopener' }) },
+   allowedAttributes: { a: ['href', 'rel'] },
+ })
+ ---
+-<Page title={String(post.title)}><Fragment set:html={html} /></Page>
++<Page title={String(post.title)}>
++  {post.status === 'held' && <p role="status">Waiting for review. It is not public yet.</p>}
++  {post.status === 'rejected' && <p role="status">This post was not approved.</p>}
++  <Fragment set:html={html} />
++</Page>
+diff --git a/apps/blog/src/pages/community/index.astro b/apps/blog/src/pages/community/index.astro
+new file mode 100644
+index 0000000..4c09936
+--- /dev/null
++++ b/apps/blog/src/pages/community/index.astro
+@@ -0,0 +1,12 @@
++---
++import { publishedPosts } from '@gii/core/posts'
++import Page from '../../layouts/Page.astro'
++export const prerender = false
++
++const posts = await publishedPosts()
++---
++<Page title="Community posts">
++  {!posts.length && <p>No community posts yet.</p>}
++  <ul>{posts.map((p) => <li><a href={`/community/${p.id}`}>{p.title}</a></li>)}</ul>
++  <p><a href="/write">Write a post</a></p>
++</Page>
+diff --git a/apps/blog/src/pages/write.astro b/apps/blog/src/pages/write.astro
+index 1647211..3324406 100644
+--- a/apps/blog/src/pages/write.astro
++++ b/apps/blog/src/pages/write.astro
+@@ -13,7 +13,7 @@ if (Astro.request.method === 'POST') {
+   title = clean(form.get('title'))
+   body = clean(form.get('body'))
+   const result = await submitPost(userId, { title, body }, form.get('adult') === 'yes')
+-  if (!result.error) return Astro.redirect(`/account?sent=${result.status}`, 303)
++  if (!result.error) return Astro.redirect(`/community/${result.id}`, 303)
+   error = result.error
+ }
+ const confirmed = await hasConfirmedAge(userId)
+@@ -30,6 +30,19 @@ const confirmed = await hasConfirmedAge(userId)
+     <button>Send post</button>
+   </form>
+ </Page>
++<script>
++  // Stops repeat clicks while the post is being checked.
++  const button = document.querySelector<HTMLButtonElement>('form button')!
++  button.form!.addEventListener('submit', () => {
++    button.disabled = true
++    button.textContent = 'Sending…'
++  })
++  // Restores the button when someone comes back with the browser's Back button.
++  addEventListener('pageshow', () => {
++    button.disabled = false
++    button.textContent = 'Send post'
++  })
++</script>
+ <style>
+   textarea { width: 100%; box-sizing: border-box; font: inherit; }
+   input[type='checkbox'] { width: auto; }
+diff --git a/packages/core/src/posts/store.ts b/packages/core/src/posts/store.ts
+index bdeda05..e8c5648 100644
+--- a/packages/core/src/posts/store.ts
++++ b/packages/core/src/posts/store.ts
+@@ -24,9 +24,18 @@ export async function submitPost(userId: string, draft: Draft, confirmedAge: boo
+   const inserted = await db().execute({
+     sql: `INSERT INTO posts (id, author_id, title, body_md)
+           SELECT ?, ?, ?, ?
+-          WHERE (SELECT count(*) FROM posts WHERE author_id = ? AND created_at > datetime('now', '-1 day')) < ?`,
+-    args: [id, userId, draft.title, draft.body, userId, DAILY_LIMIT],
++          WHERE NOT EXISTS (SELECT 1 FROM posts WHERE author_id = ? AND title = ? AND body_md = ? AND status != 'rejected')
++            AND (SELECT count(*) FROM posts WHERE author_id = ? AND created_at > datetime('now', '-1 day')) < ?`,
++    args: [id, userId, draft.title, draft.body, userId, draft.title, draft.body, userId, DAILY_LIMIT],
+   })
++  if (!inserted.rowsAffected) {
++    // A repeat click or resend: point to the copy already saved, with no second check or alert.
++    const same = await db().execute({
++      sql: "SELECT id, status FROM posts WHERE author_id = ? AND title = ? AND body_md = ? AND status != 'rejected' LIMIT 1",
++      args: [userId, draft.title, draft.body],
++    })
++    if (same.rows[0]) return { id: String(same.rows[0].id), status: String(same.rows[0].status) }
++  }
+   if (!inserted.rowsAffected) return { error: `You can send ${DAILY_LIMIT} posts a day. Try again tomorrow.` }
+   if (!known) {
+     await db().execute({ sql: 'INSERT OR IGNORE INTO posting_consents (user_id) VALUES (?)', args: [userId] })
+@@ -76,7 +85,16 @@ export async function myPosts(userId: string) {
+   return r.rows
+ }
+ 
+-export async function publishedPost(id: string) {
+-  const r = await db().execute({ sql: "SELECT title, body_md FROM posts WHERE id = ? AND status = 'published'", args: [id] })
++export async function publishedPosts() {
++  const r = await db().execute("SELECT id, title, created_at FROM posts WHERE status = 'published' ORDER BY created_at DESC LIMIT 50")
++  return r.rows
++}
++
++/** Published posts are public. Others are visible only to their author and to moderators. */
++export async function viewPost(id: string, userId = '', moderator = false) {
++  const r = await db().execute({
++    sql: "SELECT title, body_md, status FROM posts WHERE id = ? AND (status = 'published' OR author_id = ? OR ?)",
++    args: [id, userId, moderator ? 1 : 0],
++  })
+   return r.rows[0]
+ }
