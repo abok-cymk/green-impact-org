@@ -13,9 +13,3 @@ onlyBuiltDependencies:
 
 overrides:
   'react-router>cookie': '^1.1.1'
-
-supportedArchitectures:
-  os:
-    - win32
-  cpu:
-    - x64
