@@ -1,3 +1,6 @@
+import "@fontsource-variable/dancing-script"
+import "@fontsource-variable/fraunces/opsz.css"
+import "@fontsource-variable/pixelify-sans"
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -134,11 +137,6 @@ export default function OurTeam() {
 
   return (
     <>
-      <link
-        rel="stylesheet"
-        precedence="default"
-        href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Fraunces:opsz,wght@9..144,900&family=Pixelify+Sans:wght@600&display=swap"
-      />
       <section className="team-hero md:mt-25 max-sm:-mt-8">
         <div className="team-cards">
           {slots.map(([x, y, w, r], i) => {

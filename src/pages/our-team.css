@@ -4,9 +4,9 @@
   width: min(32rem, 90%); text-align: center; }
 .team-word-area { height: 6rem; display: grid; place-items: center; }
 .team-word { border: 1px solid #4f772d66; padding: 0 .6rem; line-height: 1.4; font-size: clamp(2.5rem, 6vw, 4rem); }
-.team-word-0 { font-family: "Dancing Script", cursive; color: #4f772d; }
-.team-word-1 { font-family: Fraunces, serif; font-weight: 900; color: #1a4d2e; }
-.team-word-2 { font-family: "Pixelify Sans", monospace; color: #9a6b00; }
+.team-word-0 { font-family: "Dancing Script Variable", cursive; color: #4f772d; }
+.team-word-1 { font-family: "Fraunces Variable", serif; font-weight: 900; color: #1a4d2e; }
+.team-word-2 { font-family: "Pixelify Sans Variable", monospace; color: #9a6b00; }
 .team-card { position: absolute; aspect-ratio: 4/5; border-radius: 1rem; overflow: hidden; box-shadow: 0 18px 30px #1a4d2e33;
   animation: team-float 6s ease-in-out infinite; }
 .team-card img { width: 100%; height: 100%; object-fit: cover; object-position: 75% 50%; }

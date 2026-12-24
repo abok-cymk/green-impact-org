@@ -17,7 +17,7 @@
 		0 16px 32px rgba(var(--gray), 33%);
 }
 body {
-	font-family: var(--font-atkinson);
+	font-family: var(--font-inter);
 	margin: 0;
 	padding: 0;
 	text-align: left;
@@ -41,6 +41,7 @@ h3,
 h4,
 h5,
 h6 {
+	font-family: var(--font-playfair);
 	margin: 0 0 0.5rem 0;
 	color: rgb(var(--black));
 	line-height: 1.2;

@@ -28,7 +28,7 @@ export function Footer() {
             aria-hidden="true"
             role="presentation"
             translate="no"
-            className="block w-full whitespace-nowrap font-sans text-[7.9cqw] leading-none font-black tracking-[-0.07em] text-brand-green"
+            className="block w-full whitespace-nowrap font-sans text-[7.9cqw] leading-none font-bold tracking-[-0.07em] text-brand-green"
           >
             {still}
             {dropping.map((letter, i) => (
