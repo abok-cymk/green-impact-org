@@ -37,9 +37,6 @@ export default function NewsletterForm() {
     trigger(payload)
   }
 
-  const isAlreadySubscribed =
-    submitResult && (submitResult as any).alreadySubscribed
-
   return (
     <Section>
       <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-8 py-12 text-center md:py-20">
@@ -52,13 +49,13 @@ export default function NewsletterForm() {
           </p>
         </div>
 
-        {submitResult && !isAlreadySubscribed ? (
+        {submitResult ? (
           <p
             role="status"
             className="inline-flex items-center gap-2 text-lg font-medium text-brand-green"
           >
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-            You&apos;re subscribed to Green Impact Innovators updates.
+            Check your inbox and confirm your subscription.
           </p>
         ) : (
           <form
@@ -115,12 +112,6 @@ export default function NewsletterForm() {
                 <AlertTitle>Subscription error</AlertTitle>
                 <AlertDescription>{submitError.message}</AlertDescription>
               </Alert>
-            )}
-
-            {isAlreadySubscribed && (
-              <p className="text-sm font-medium text-amber-700">
-                You&apos;re already subscribed.
-              </p>
             )}
           </form>
         )}

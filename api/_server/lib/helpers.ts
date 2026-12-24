@@ -37,6 +37,22 @@ export function decryptFormToken(token: string): number | null {
   return crypto.timingSafeEqual(given, expected) ? Number(timestamp) : null
 }
 
+// Confirmation links: the email and expiry are readable, but cannot be changed.
+export function signConfirmation(email: string, expires: number): string {
+  if (!ENCRYPTION_SECRET) throw new Error("ENCRYPTION_SECRET is not set")
+  return crypto
+    .createHmac("sha256", ENCRYPTION_SECRET)
+    .update(`confirm:${expires}:${email}`)
+    .digest("base64url")
+}
+
+export function verifyConfirmation(email: string, expires: number, signature: string): boolean {
+  if (!(expires > Date.now())) return false
+  const given = Buffer.from(signature)
+  const expected = Buffer.from(signConfirmation(email, expires))
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected)
+}
+
 // 1. Helper function to check if the email provider actually exists
 export async function hasValidMailServer(email: string): Promise<boolean> {
   try {
