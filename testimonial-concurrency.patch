@@ -1,0 +1,114 @@
+diff --git a/api/_server/testimonials/submit.ts b/api/_server/testimonials/submit.ts
+index 7195a34..dc8fde8 100644
+--- a/api/_server/testimonials/submit.ts
++++ b/api/_server/testimonials/submit.ts
+@@ -60,28 +60,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
+       ? `${ROLE_PHRASE[role]}${location ? ` from ${location}` : ''}`
+       : `${displayName}${location ? `, ${location}` : ''}`;
+ 
+-    // Claim the single-use token. If another request got there first, rowsAffected is 0.
+-    const claim = await db.execute({
+-      sql: `UPDATE verification_sessions SET consumed_at = datetime('now') WHERE id = ? AND consumed_at IS NULL`,
+-      args: [token.sid],
+-    });
+-    if (claim.rowsAffected !== 1) return res.status(409).json({ error: 'already_submitted' });
+-
++    // Insert and claim in one transaction: both happen or neither does.
++    // If another request got there first, the insert matches no row.
+     const id = randomUUID();
+-    try {
+-      await db.execute({
++    const [inserted] = await db.batch([
++      {
+         sql: `INSERT INTO testimonials
+                 (id, session_id, role, badge_label, verification, ai_draft, final_text, headline,
+                  final_text_en, headline_en, display_name, location, is_anonymous, public_label, lang,
+                  consent_publish, consent_storage)
+-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
++              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1
++              WHERE EXISTS (SELECT 1 FROM verification_sessions WHERE id = ? AND consumed_at IS NULL)`,
+         args: [id, token.sid, role, badge, verification, s.ai_draft as string | null, finalText, headline,
+-          quoteEn, headlineEn, displayName, location, anonymous ? 1 : 0, publicLabel, lang],
+-      });
+-    } catch (e) {
+-      await db.execute({ sql: 'UPDATE verification_sessions SET consumed_at = NULL WHERE id = ?', args: [token.sid] });
+-      throw e;
+-    }
++          quoteEn, headlineEn, displayName, location, anonymous ? 1 : 0, publicLabel, lang, token.sid],
++      },
++      {
++        sql: `UPDATE verification_sessions SET consumed_at = datetime('now') WHERE id = ? AND consumed_at IS NULL`,
++        args: [token.sid],
++      },
++    ], 'write');
++    if (inserted.rowsAffected !== 1) return res.status(409).json({ error: 'already_submitted' });
+ 
+     await sendReviewEmail({ id, publicLabel, verification, quote: finalText, quoteEn });
+     return res.status(201).json({
+diff --git a/api/_server/testimonials/verify.ts b/api/_server/testimonials/verify.ts
+index d9ead6d..50a62de 100644
+--- a/api/_server/testimonials/verify.ts
++++ b/api/_server/testimonials/verify.ts
+@@ -43,39 +43,42 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
+   try {
+     if (sid) {
+       // Follow-up round: the session id is the proof; Turnstile only runs on the first call.
++      // Checks and counts the call in one statement, so parallel requests cannot pass the cap.
+       const r = await db.execute({
+-        sql: `SELECT role, attempts_used, verify_calls FROM verification_sessions
+-              WHERE id = ? AND consumed_at IS NULL AND expires_at > datetime('now')`,
+-        args: [sid],
++        sql: `UPDATE verification_sessions SET answers_json = ?, verify_calls = verify_calls + 1
++              WHERE id = ? AND consumed_at IS NULL AND expires_at > datetime('now') AND verify_calls < ?
++              RETURNING role, attempts_used`,
++        args: [JSON.stringify(answers), sid, LIMITS.maxFollowUps + 1],
+       });
+       const row = r.rows[0];
+-      if (!row) return res.status(400).json({ error: 'invalid_input' });
++      if (!row) {
++        // Only a refused request pays for a second query, to say why.
++        const open = await db.execute({
++          sql: `SELECT 1 FROM verification_sessions
++                WHERE id = ? AND consumed_at IS NULL AND expires_at > datetime('now')`,
++          args: [sid],
++        });
++        return open.rows.length
++          ? res.status(429).json({ error: 'rate_limited' })
++          : res.status(400).json({ error: 'invalid_input' });
++      }
+       role = row.role as Role;
+       attemptsUsed = Number(row.attempts_used);
+-      // One first call plus at most two follow-ups. Past that, a session can never reach the LLM again.
+-      if (Number(row.verify_calls) >= LIMITS.maxFollowUps + 1) return res.status(429).json({ error: 'rate_limited' });
+-      await db.execute({
+-        sql: 'UPDATE verification_sessions SET answers_json = ?, verify_calls = verify_calls + 1 WHERE id = ?',
+-        args: [JSON.stringify(answers), sid],
+-      });
+     } else {
+       const ip = clientIp(req);
+       if (!(await verifyTurnstile(body['cf-turnstile-response'] ?? body.turnstileToken, ip, TURNSTILE_ACTION))) return res.status(403).json({ error: 'bot_check_failed' });
+ 
+       const hash = ipHash(ip);
+-      const c = await db.execute({
+-        sql: `SELECT COUNT(*) AS n FROM verification_sessions
+-              WHERE ip_hash = ? AND created_at > datetime('now', '-1 hour')`,
+-        args: [hash],
+-      });
+-      if (Number(c.rows[0]?.n ?? 0) >= LIMITS.sessionsPerHour) return res.status(429).json({ error: 'rate_limited' });
+-
+       sid = randomUUID();
+-      await db.execute({
++      // The hourly limit is part of the insert itself.
++      const inserted = await db.execute({
+         sql: `INSERT INTO verification_sessions (id, ip_hash, role, answers_json, expires_at)
+-              VALUES (?, ?, ?, ?, datetime('now', '+${LIMITS.sessionTtlMinutes} minutes'))`,
+-        args: [sid, hash, role, JSON.stringify(answers)],
++              SELECT ?, ?, ?, ?, datetime('now', '+${LIMITS.sessionTtlMinutes} minutes')
++              WHERE (SELECT COUNT(*) FROM verification_sessions
++                     WHERE ip_hash = ? AND created_at > datetime('now', '-1 hour')) < ?`,
++        args: [sid, hash, role, JSON.stringify(answers), hash, LIMITS.sessionsPerHour],
+       });
++      if (inserted.rowsAffected !== 1) return res.status(429).json({ error: 'rate_limited' });
+     }
+ 
+     const ai = await reviewAnswers(role, answers);

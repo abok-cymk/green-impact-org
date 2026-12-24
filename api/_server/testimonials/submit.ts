@@ -60,28 +60,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ? `${ROLE_PHRASE[role]}${location ? ` from ${location}` : ''}`
       : `${displayName}${location ? `, ${location}` : ''}`;
 
-    // Claim the single-use token. If another request got there first, rowsAffected is 0.
-    const claim = await db.execute({
-      sql: `UPDATE verification_sessions SET consumed_at = datetime('now') WHERE id = ? AND consumed_at IS NULL`,
-      args: [token.sid],
-    });
-    if (claim.rowsAffected !== 1) return res.status(409).json({ error: 'already_submitted' });
-
+    // Insert and claim in one transaction: both happen or neither does.
+    // If another request got there first, the insert matches no row.
     const id = randomUUID();
-    try {
-      await db.execute({
+    const [inserted] = await db.batch([
+      {
         sql: `INSERT INTO testimonials
                 (id, session_id, role, badge_label, verification, ai_draft, final_text, headline,
                  final_text_en, headline_en, display_name, location, is_anonymous, public_label, lang,
                  consent_publish, consent_storage)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1
+              WHERE EXISTS (SELECT 1 FROM verification_sessions WHERE id = ? AND consumed_at IS NULL)`,
         args: [id, token.sid, role, badge, verification, s.ai_draft as string | null, finalText, headline,
-          quoteEn, headlineEn, displayName, location, anonymous ? 1 : 0, publicLabel, lang],
-      });
-    } catch (e) {
-      await db.execute({ sql: 'UPDATE verification_sessions SET consumed_at = NULL WHERE id = ?', args: [token.sid] });
-      throw e;
-    }
+          quoteEn, headlineEn, displayName, location, anonymous ? 1 : 0, publicLabel, lang, token.sid],
+      },
+      {
+        sql: `UPDATE verification_sessions SET consumed_at = datetime('now') WHERE id = ? AND consumed_at IS NULL`,
+        args: [token.sid],
+      },
+    ], 'write');
+    if (inserted.rowsAffected !== 1) return res.status(409).json({ error: 'already_submitted' });
 
     await sendReviewEmail({ id, publicLabel, verification, quote: finalText, quoteEn });
     return res.status(201).json({
