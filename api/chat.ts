@@ -40,10 +40,13 @@ function memoryLimited(ip: string) {
   return entry.count > 20
 }
 
+// The visitor is checked first, so a blocked visitor cannot use up the daily allowance.
 async function blocked(ip: string): Promise<"visitor" | "day" | null> {
   try {
-    if (perDay && !(await perDay.limit("all")).success) return "day"
-    if (perVisitor) return (await perVisitor.limit(ip)).success ? null : "visitor"
+    if (perVisitor && perDay) {
+      if (!(await perVisitor.limit(ip)).success) return "visitor"
+      return (await perDay.limit("all")).success ? null : "day"
+    }
   } catch (error) {
     console.error("rate limit error (using fallback):", error)
   }
@@ -59,7 +62,7 @@ async function callModel(body: string): Promise<string> {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${CHAT_API_KEY}` },
         body,
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(12_000),
       })
       if (response.ok) {
         const data = (await response.json()) as { choices?: { message?: { content?: string } }[] }
@@ -89,6 +92,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ error: "Chat is not configured" })
   }
 
+  const parsed = Body.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: "Invalid request" })
+
+  const messages = parsed.data.messages.slice(-MAX_MESSAGES).map((m) => ({
+    role: m.role,
+    content: m.content.slice(0, m.role === "user" ? USER_CHARS : ASSISTANT_CHARS),
+  }))
+  if (messages[messages.length - 1].role !== "user") return res.status(400).json({ error: "Invalid request" })
+
   const forwarded = req.headers["x-forwarded-for"]
   const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0].trim() ?? "unknown"
   const limit = await blocked(ip)
@@ -98,15 +110,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (limit === "visitor") {
     return res.status(429).json({ error: "Too many messages. Please try again in a few minutes." })
   }
-
-  const parsed = Body.safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: "Invalid request" })
-
-  const messages = parsed.data.messages.slice(-MAX_MESSAGES).map((m) => ({
-    role: m.role,
-    content: m.content.slice(0, m.role === "user" ? USER_CHARS : ASSISTANT_CHARS),
-  }))
-  if (messages[messages.length - 1].role !== "user") return res.status(400).json({ error: "Invalid request" })
 
   // "/no_think" is Qwen3's switch to skip long reasoning, which keeps replies fast and cheap.
   // Other models (including Qwen3.5) may read it as ordinary text, so it is only added for Qwen3-xx models.

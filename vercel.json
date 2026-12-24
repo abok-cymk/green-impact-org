@@ -35,7 +35,7 @@
     }
   ],
   "functions": {
-    "api/**/*.{ts,tsx}": { "maxDuration": 15 }
+    "api/**/*.{ts,tsx}": { "maxDuration": 30 }
   },
   "ignoreCommand": "bash scripts/vercel-ignore.sh . ':(exclude)apps' ':(exclude)packages'"
 }

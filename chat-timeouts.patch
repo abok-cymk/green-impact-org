@@ -1,0 +1,101 @@
+diff --git a/api/_server/testimonials/_lib/notify.ts b/api/_server/testimonials/_lib/notify.ts
+index 95bb508..5d4ffe7 100644
+--- a/api/_server/testimonials/_lib/notify.ts
++++ b/api/_server/testimonials/_lib/notify.ts
+@@ -21,7 +21,8 @@ export async function sendReviewEmail(t: {
+     <p><a href="${esc(link)}">Open review page</a> (valid for 7 days)</p>`;
+ 
+   try {
+-    await fetch('https://api.resend.com/emails', {
++    const r = await fetch('https://api.resend.com/emails', {
++      signal: AbortSignal.timeout(5_000),
+       method: 'POST',
+       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+       body: JSON.stringify({
+@@ -31,5 +32,9 @@ export async function sendReviewEmail(t: {
+         html,
+       }),
+     });
+-  } catch { /* the row is already saved; the moderator can still find it */ }
++    if (!r.ok) console.error('Review email failed', r.status, t.id);
++  } catch (e) {
++    // The row is already saved, so the submission still succeeds.
++    console.error('Review email failed', t.id, e instanceof Error ? e.message : e);
++  }
+ }
+\ No newline at end of file
+diff --git a/api/chat.ts b/api/chat.ts
+index f619777..721a202 100644
+--- a/api/chat.ts
++++ b/api/chat.ts
+@@ -40,10 +40,13 @@ function memoryLimited(ip: string) {
+   return entry.count > 20
+ }
+ 
++// The visitor is checked first, so a blocked visitor cannot use up the daily allowance.
+ async function blocked(ip: string): Promise<"visitor" | "day" | null> {
+   try {
+-    if (perDay && !(await perDay.limit("all")).success) return "day"
+-    if (perVisitor) return (await perVisitor.limit(ip)).success ? null : "visitor"
++    if (perVisitor && perDay) {
++      if (!(await perVisitor.limit(ip)).success) return "visitor"
++      return (await perDay.limit("all")).success ? null : "day"
++    }
+   } catch (error) {
+     console.error("rate limit error (using fallback):", error)
+   }
+@@ -59,7 +62,7 @@ async function callModel(body: string): Promise<string> {
+         method: "POST",
+         headers: { "Content-Type": "application/json", Authorization: `Bearer ${CHAT_API_KEY}` },
+         body,
+-        signal: AbortSignal.timeout(20_000),
++        signal: AbortSignal.timeout(12_000),
+       })
+       if (response.ok) {
+         const data = (await response.json()) as { choices?: { message?: { content?: string } }[] }
+@@ -89,6 +92,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
+     return res.status(500).json({ error: "Chat is not configured" })
+   }
+ 
++  const parsed = Body.safeParse(req.body)
++  if (!parsed.success) return res.status(400).json({ error: "Invalid request" })
++
++  const messages = parsed.data.messages.slice(-MAX_MESSAGES).map((m) => ({
++    role: m.role,
++    content: m.content.slice(0, m.role === "user" ? USER_CHARS : ASSISTANT_CHARS),
++  }))
++  if (messages[messages.length - 1].role !== "user") return res.status(400).json({ error: "Invalid request" })
++
+   const forwarded = req.headers["x-forwarded-for"]
+   const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0].trim() ?? "unknown"
+   const limit = await blocked(ip)
+@@ -99,15 +111,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
+     return res.status(429).json({ error: "Too many messages. Please try again in a few minutes." })
+   }
+ 
+-  const parsed = Body.safeParse(req.body)
+-  if (!parsed.success) return res.status(400).json({ error: "Invalid request" })
+-
+-  const messages = parsed.data.messages.slice(-MAX_MESSAGES).map((m) => ({
+-    role: m.role,
+-    content: m.content.slice(0, m.role === "user" ? USER_CHARS : ASSISTANT_CHARS),
+-  }))
+-  if (messages[messages.length - 1].role !== "user") return res.status(400).json({ error: "Invalid request" })
+-
+   // "/no_think" is Qwen3's switch to skip long reasoning, which keeps replies fast and cheap.
+   // Other models (including Qwen3.5) may read it as ordinary text, so it is only added for Qwen3-xx models.
+   const last = messages.length - 1
+diff --git a/vercel.json b/vercel.json
+index b5f849e..c9bdcdb 100644
+--- a/vercel.json
++++ b/vercel.json
+@@ -35,7 +35,7 @@
+     }
+   ],
+   "functions": {
+-    "api/**/*.{ts,tsx}": { "maxDuration": 15 }
++    "api/**/*.{ts,tsx}": { "maxDuration": 30 }
+   },
+   "ignoreCommand": "bash scripts/vercel-ignore.sh . ':(exclude)apps' ':(exclude)packages'"
+ }
+\ No newline at end of file
