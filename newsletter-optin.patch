@@ -1,0 +1,343 @@
+diff --git a/api/_server/lib/helpers.ts b/api/_server/lib/helpers.ts
+index 088f85b..bd4f610 100644
+--- a/api/_server/lib/helpers.ts
++++ b/api/_server/lib/helpers.ts
+@@ -37,6 +37,22 @@ export function decryptFormToken(token: string): number | null {
+   return crypto.timingSafeEqual(given, expected) ? Number(timestamp) : null
+ }
+ 
++// Confirmation links: the email and expiry are readable, but cannot be changed.
++export function signConfirmation(email: string, expires: number): string {
++  if (!ENCRYPTION_SECRET) throw new Error("ENCRYPTION_SECRET is not set")
++  return crypto
++    .createHmac("sha256", ENCRYPTION_SECRET)
++    .update(`confirm:${expires}:${email}`)
++    .digest("base64url")
++}
++
++export function verifyConfirmation(email: string, expires: number, signature: string): boolean {
++  if (!(expires > Date.now())) return false
++  const given = Buffer.from(signature)
++  const expected = Buffer.from(signConfirmation(email, expires))
++  return given.length === expected.length && crypto.timingSafeEqual(given, expected)
++}
++
+ // 1. Helper function to check if the email provider actually exists
+ export async function hasValidMailServer(email: string): Promise<boolean> {
+   try {
+diff --git a/api/subscribe.tsx b/api/subscribe.tsx
+index 12bee19..404787e 100644
+--- a/api/subscribe.tsx
++++ b/api/subscribe.tsx
+@@ -10,6 +10,9 @@ import { WelcomeEmail } from "./_server/emails/WelcomeEmail"
+ import {
+   generateFormToken,
+   decryptFormToken,
++  sanitizeInput,
++  signConfirmation,
++  verifyConfirmation,
+ } from "./_server/lib/helpers"
+ import { TOKEN_EXPIRY_MS } from "./_server/lib/constants"
+ 
+@@ -44,6 +47,19 @@ const rateLimiter = rateLimitStore
+     })
+   : null
+ 
++// Caps how often one address can be sent a confirmation, whatever IP asks.
++const emailLimiter = rateLimitStore
++  ? new Ratelimit({
++      redis: rateLimitStore,
++      limiter: Ratelimit.slidingWindow(3, "1 h"),
++      prefix: "green-impact:newsletter-email",
++    })
++  : null
++
++const FROM = "Green Impact Innovators <info@greenimpactinnovators.works>"
++// Never built from request headers, so nobody can point the link at another site.
++const BASE_URL = process.env.PUBLIC_BASE_URL ?? "https://greenimpactinnovators.works"
++
+ const SubscribeSchema = z.object({
+   email: z
+     .string()
+@@ -72,22 +88,112 @@ function getClientIp(req: VercelRequest) {
+   return (req.headers["x-real-ip"] as string)?.trim() || "unknown"
+ }
+ 
+-export default async function handler(req: VercelRequest, res: VercelResponse) {
+-  if (req.method === "GET") {
+-    const token = generateFormToken()
+-    return res.status(200).json({ token })
++async function sendConfirmation(email: string) {
++  const expires = Date.now() + TOKEN_EXPIRY_MS
++  const query = new URLSearchParams({
++    email,
++    expires: String(expires),
++    sig: signConfirmation(email, expires),
++  })
++  const link = sanitizeInput(`${BASE_URL}/api/subscribe?${query}`)
++  const { error } = await resend.emails.send({
++    from: FROM,
++    to: email,
++    subject: "Confirm your subscription",
++    html: `<p>Please confirm that you want updates from Green Impact Innovators.</p>
++<p><a href="${link}">Confirm my subscription</a></p>
++<p>The link works for 24 hours. If you did not ask for this, ignore this email.</p>`,
++  })
++  if (error) throw new Error(`Confirmation email failed: ${error.name}`)
++}
++
++// Runs only after the owner of the address has confirmed.
++async function subscribe(email: string) {
++  if (segmentAudienceId) {
++    const existing = await resend.contacts.get({ email, audienceId: segmentAudienceId })
++    if (existing.error && existing.error.name !== "not_found") {
++      throw new Error(`Contact lookup failed: ${existing.error.name}`)
++    }
++    // Already on the list: opening the link twice must not send a second welcome.
++    if (existing.data && !existing.data.unsubscribed) return
++
++    const saved = existing.data
++      ? await resend.contacts.update(buildContactPayload(email))
++      : await resend.contacts.create(buildContactPayload(email))
++    if (saved.error) throw new Error(`Contact save failed: ${saved.error.name}`)
+   }
+ 
+-  if (req.method !== "POST") {
+-    return res.status(405).json({ error: "Method Not Allowed" })
++  if (topicsID) {
++    const { error } = await resend.contacts.topics.update({
++      email,
++      topics: [{ id: topicsID, subscription: "opt_in" }],
++    })
++    if (error) throw new Error(`Topic update failed: ${error.name}`)
+   }
+ 
++  const html = await render(
++    React.createElement(WelcomeEmail, {
++      unsubscribeUrl: "{{{RESEND_UNSUBSCRIBE_URL}}}",
++    })
++  )
++  const { error } = await resend.emails.send({
++    from: FROM,
++    to: email,
++    bcc: "greenimpactinnovators@gmail.com",
++    subject: "Welcome to Green Impact Innovators! 🎉",
++    html,
++    headers: { "List-Unsubscribe": "<{{{RESEND_UNSUBSCRIBE_URL}}}>" },
++  })
++  // The person is subscribed at this point, so a failed welcome is only logged.
++  if (error) console.error("Welcome email failed:", error.name)
++}
++
++function page(res: VercelResponse, status: number, body: string) {
++  res.setHeader("Content-Type", "text/html; charset=utf-8")
++  res.setHeader("Cache-Control", "no-store")
++  res.setHeader("Referrer-Policy", "no-referrer")
++  res.setHeader("Content-Security-Policy", "default-src 'none'; form-action 'self'")
++  return res.status(status).send(
++    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Newsletter</title><body>${body}</body></html>`
++  )
++}
++
++// GET shows a button and POST subscribes, so email scanners that open links confirm nothing.
++async function confirm(req: VercelRequest, res: VercelResponse) {
++  const email = String(req.query.email ?? "")
++  const expires = Number(req.query.expires)
++  const sig = String(req.query.sig)
++
++  try {
++    if (!verifyConfirmation(email, expires, sig)) {
++      return page(res, 400, "<h1>Link not valid</h1><p>Please subscribe again on our website.</p>")
++    }
++    if (req.method === "GET") {
++      const query = new URLSearchParams({ email, expires: String(expires), sig })
++      return page(
++        res,
++        200,
++        `<h1>One more step</h1><form method="post" action="${sanitizeInput(`/api/subscribe?${query}`)}"><button>Subscribe ${sanitizeInput(email)}</button></form>`
++      )
++    }
++    await subscribe(email)
++    return page(res, 200, "<h1>You are subscribed</h1><p>Thank you for joining us.</p>")
++  } catch (error) {
++    console.error("Newsletter confirmation failed:", error)
++    return page(res, 500, "<h1>Something went wrong</h1><p>Please open the link again.</p>")
++  }
++}
++
++export default async function handler(req: VercelRequest, res: VercelResponse) {
++  if (req.method !== "GET" && req.method !== "POST") {
++    return res.status(405).json({ error: "Method Not Allowed" })
++  }
+   if (!apiKey) {
+     console.error("Newsletter Error: RESEND_API_KEY is missing")
+-    return res
+-      .status(500)
+-      .json({ error: "Newsletter service configuration missing" })
++    return res.status(500).json({ error: "Newsletter service configuration missing" })
+   }
++  if (req.query.sig) return confirm(req, res)
++  if (req.method === "GET") return res.status(200).json({ token: generateFormToken() })
+ 
+   const parsedBody = SubscribeSchema.safeParse(req.body)
+ 
+@@ -120,106 +226,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
+     })
+   }
+ 
+-  const clientIp = getClientIp(req)
+-  let operation = "request setup"
+-
+   try {
+-    if (rateLimiter) {
+-      operation = "Upstash rate-limit check"
+-      const rateLimitResult = await rateLimiter.limit(clientIp)
+-      if (!rateLimitResult.success) {
+-        return res.status(429).json({
+-          error: "Too many subscription attempts. Please try again later.",
+-        })
+-      }
+-    }
+-
+-    let alreadySubscribed = false
+-    // 1. Manage Contact in Resend
+-    if (segmentAudienceId) {
+-      let existingContact = null
+-
+-      try {
+-        operation = "Resend contact lookup"
+-        const contactRes = await resend.contacts.get({
+-          email,
+-          audienceId: segmentAudienceId,
+-        })
+-        existingContact = contactRes.data
+-      } catch (err: any) {
+-        if (err?.statusCode !== 404 && err?.status !== 404) {
+-          throw err
+-        }
+-      }
+-
+-      if (existingContact && existingContact.unsubscribed === false) {
+-        alreadySubscribed = true
+-      } else if (existingContact) {
+-        operation = "Resend contact update"
+-        await resend.contacts.update(buildContactPayload(email))
+-      } else {
+-        operation = "Resend contact create"
+-        await resend.contacts.create(buildContactPayload(email))
+-      }
+-    }
+-
+-    // 2. Manage Topics
+-    if (topicsID) {
+-      operation = "Resend topic update"
+-      const { error: topicError } = await resend.contacts.topics.update({
+-          email,
+-          topics: [{ id: topicsID, subscription: "opt_in" }],
+-        })
+-      if (topicError) throw new Error("Could not update newsletter topic")
+-    }
+-
+-    if (alreadySubscribed) return res.status(200).json({ success: true, alreadySubscribed: true })
+-
+-    // 3. Send Welcome Email
+-    operation = "Welcome email rendering"
+-    const emailHtml = await render(
+-      React.createElement(WelcomeEmail, {
+-        unsubscribeUrl: "{{{RESEND_UNSUBSCRIBE_URL}}}",
++    if (rateLimiter && !(await rateLimiter.limit(getClientIp(req))).success) {
++      return res.status(429).json({
++        error: "Too many subscription attempts. Please try again later.",
+       })
+-    )
+-
+-    operation = "Resend welcome email send"
+-    const { error: sendError } = await resend.emails.send({
+-      from: "Green Impact Innovators <info@greenimpactinnovators.works>",
+-      to: email,
+-      bcc: "greenimpactinnovators@gmail.com",
+-      subject: "Welcome to Green Impact Innovators! 🎉",
+-      html: emailHtml,
+-      headers: {
+-        "List-Unsubscribe": "<{{{RESEND_UNSUBSCRIBE_URL}}}>",
+-      },
+-    })
+-
+-    if (sendError) {
+-      console.error("Resend Email Send Error:", sendError)
+     }
+-
++    // Same answer either way, so the form reveals nothing about an address.
++    if (!emailLimiter || (await emailLimiter.limit(email)).success) {
++      await sendConfirmation(email)
++    }
+     return res.status(200).json({ success: true })
+-  } catch (error: any) {
+-    const cause = error?.cause
+-    console.error("Newsletter Subscription Exception:", {
+-      operation,
+-      name: error?.name,
+-      message: error?.message || String(error),
+-      causeCode: cause?.code,
+-      causeMessage: cause?.message,
+-    })
+-    return res.status(500).json({
+-      error: "Subscription failed",
+-      message: error.message,
+-      ...(process.env.NODE_ENV !== "production"
+-        ? {
+-            debug: {
+-              operation,
+-              causeCode: cause?.code,
+-            },
+-          }
+-        : {}),
+-    })
++  } catch (error) {
++    console.error("Newsletter signup failed:", error)
++    return res.status(500).json({ error: "Subscription failed" })
+   }
+ }
+diff --git a/src/components/ui/NewsletterForm.tsx b/src/components/ui/NewsletterForm.tsx
+index 01d1d28..cb82c39 100644
+--- a/src/components/ui/NewsletterForm.tsx
++++ b/src/components/ui/NewsletterForm.tsx
+@@ -37,9 +37,6 @@ export default function NewsletterForm() {
+     trigger(payload)
+   }
+ 
+-  const isAlreadySubscribed =
+-    submitResult && (submitResult as any).alreadySubscribed
+-
+   return (
+     <Section>
+       <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-8 py-12 text-center md:py-20">
+@@ -52,13 +49,13 @@ export default function NewsletterForm() {
+           </p>
+         </div>
+ 
+-        {submitResult && !isAlreadySubscribed ? (
++        {submitResult ? (
+           <p
+             role="status"
+             className="inline-flex items-center gap-2 text-lg font-medium text-brand-green"
+           >
+             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+-            You&apos;re subscribed to Green Impact Innovators updates.
++            Check your inbox and confirm your subscription.
+           </p>
+         ) : (
+           <form
+@@ -116,12 +113,6 @@ export default function NewsletterForm() {
+                 <AlertDescription>{submitError.message}</AlertDescription>
+               </Alert>
+             )}
+-
+-            {isAlreadySubscribed && (
+-              <p className="text-sm font-medium text-amber-700">
+-                You&apos;re already subscribed.
+-              </p>
+-            )}
+           </form>
+         )}
+       </div>
