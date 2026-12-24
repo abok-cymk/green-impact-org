@@ -1,0 +1,15 @@
+diff --git a/api/_server/testimonials/list.ts b/api/_server/testimonials/list.ts
+index 785fb10..b170213 100644
+--- a/api/_server/testimonials/list.ts
++++ b/api/_server/testimonials/list.ts
+@@ -15,7 +15,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
+                   ORDER BY is_founder DESC, featured DESC, reviewed_at DESC LIMIT 60`),
+       db.execute(`SELECT COUNT(*) AS n FROM testimonials WHERE status = 'approved' AND verification = 'ai_verified'`),
+     ]);
+-    res.setHeader('Cache-Control', 'no-store, max-age=0');
++    // Vercel's edge reuses the answer for 60s; browsers check back every time. Errors are not cached.
++    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
++    res.setHeader('Vary', 'Origin'); // CORS headers differ by origin
+     return res.status(200).json({
+       count: Number(count.rows[0]?.n ?? 0),
+       items: items.rows.map((r) => ({
