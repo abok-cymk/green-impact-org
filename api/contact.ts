@@ -1,5 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 import { z } from "zod"
+import { Ratelimit } from "@upstash/ratelimit"
+import { Redis } from "@upstash/redis"
 import {
   generateFormToken,
   decryptFormToken,
@@ -10,6 +12,27 @@ import { contactSchema } from "./_server/resend/schema.js"
 import { hasMailServer, isDisposable, isSyntaxValid } from "./_server/resend/validators.js"
 import { sendContactEmail } from "./_server/resend/mailer.js"
 
+const limiter =
+  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+    ? new Ratelimit({
+        redis: Redis.fromEnv(),
+        limiter: Ratelimit.slidingWindow(5, "10 m"),
+        prefix: "green-impact:contact",
+      })
+    : null
+
+// Lets the message through if Upstash is missing or down, so real people are not locked out.
+async function tooMany(req: VercelRequest): Promise<boolean> {
+  if (!limiter) return false
+  const ip = String(req.headers["x-forwarded-for"] ?? "unknown").split(",")[0].trim()
+  try {
+    return !(await limiter.limit(ip)).success
+  } catch (error) {
+    console.error("Contact rate limit unavailable:", error)
+    return false
+  }
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === "GET") {
     const token = generateFormToken()
@@ -18,6 +41,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" })
+  }
+
+  if (await tooMany(req)) {
+    return res
+      .status(429)
+      .json({ error: "Too many messages. Please try again in a few minutes." })
   }
 
   try {
@@ -115,17 +144,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (error) {
       console.error("Resend Error:", error)
-      return res
-        .status(500)
-        .json({ error: "Failed to send email", details: error })
+      return res.status(500).json({ error: "Failed to send email" })
     }
 
     return res.status(200).json({ success: true, id: data?.id })
   } catch (error: any) {
     console.error("Contact Form Exception:", error.message || error)
-    return res.status(500).json({
-      error: "Internal server error",
-      message: error.message,
-    })
+    return res.status(500).json({ error: "Internal server error" })
   }
 }

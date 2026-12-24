@@ -1,5 +1,5 @@
 import crypto from "crypto"
-import { ALGORITHM, ENCRYPTION_KEY } from "../lib/constants.js"
+import { ENCRYPTION_SECRET } from "../infrastructure/honeypot.js"
 import dns from "dns/promises"
 
 // Helper to escape dangerous characters and prevent HTML/XSS injection in emails
@@ -13,28 +13,28 @@ export function sanitizeInput(str: string): string {
     .replace(/\//g, "&#x2F;")
 }
 
+// The token is a timestamp plus an HMAC, so it can be read but not altered.
+function signTimestamp(timestamp: string): string {
+  if (!ENCRYPTION_SECRET) throw new Error("ENCRYPTION_SECRET is not set")
+  return crypto
+    .createHmac("sha256", ENCRYPTION_SECRET)
+    .update(`form:${timestamp}`)
+    .digest("base64url")
+}
+
 export function generateFormToken(): string {
-  const iv = crypto.randomBytes(16)
-  const cipher = crypto.createCipheriv(ALGORITHM, ENCRYPTION_KEY, iv)
   const timestamp = Date.now().toString()
-  let encrypted = cipher.update(timestamp, "utf8", "hex")
-  encrypted += cipher.final("hex")
-  return `${iv.toString("hex")}:${encrypted}`
+  return `${timestamp}.${signTimestamp(timestamp)}`
 }
 
 export function decryptFormToken(token: string): number | null {
-  try {
-    const [ivHex, encryptedHex] = token.split(":")
-    if (!ivHex || !encryptedHex) return null
-    
-    const iv = Buffer.from(ivHex, "hex")
-    const decipher = crypto.createDecipheriv(ALGORITHM, ENCRYPTION_KEY, iv)
-    let decrypted = decipher.update(encryptedHex, "hex", "utf8")
-    decrypted += decipher.final("utf8")
-    return parseInt(decrypted, 10)
-  } catch (err) {
-    return null
-  }
+  const [timestamp, signature, extra] = token.split(".")
+  if (!timestamp || !signature || extra !== undefined) return null
+
+  const given = Buffer.from(signature)
+  const expected = Buffer.from(signTimestamp(timestamp))
+  if (given.length !== expected.length) return null
+  return crypto.timingSafeEqual(given, expected) ? Number(timestamp) : null
 }
 
 // 1. Helper function to check if the email provider actually exists

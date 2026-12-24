@@ -1,0 +1,162 @@
+diff --git a/api/_server/lib/constants.ts b/api/_server/lib/constants.ts
+index 9256bad..7aac08b 100644
+--- a/api/_server/lib/constants.ts
++++ b/api/_server/lib/constants.ts
+@@ -1,8 +1 @@
+-import crypto from "crypto"
+-import { ENCRYPTION_SECRET } from "../infrastructure/honeypot.js"
+-
+ export const TOKEN_EXPIRY_MS = 24 * 60 * 60 * 1000 // 24 hours upper-bound
+-
+-export const ALGORITHM = "aes-256-cbc"
+-
+-export const  ENCRYPTION_KEY = crypto.createHash("sha256").update(ENCRYPTION_SECRET).digest()
+\ No newline at end of file
+diff --git a/api/_server/lib/helpers.test.ts b/api/_server/lib/helpers.test.ts
+index 32c90dd..c528475 100644
+--- a/api/_server/lib/helpers.test.ts
++++ b/api/_server/lib/helpers.test.ts
+@@ -43,6 +43,13 @@ describe("helpers", () => {
+     expect(Date.now() - (ts as number)).toBeLessThan(10_000) // 10s tolerance
+   })
+ 
++  it("decryptFormToken rejects an altered or malformed token", () => {
++    const [timestamp, signature] = generateFormToken().split(".")
++    expect(decryptFormToken(`${Number(timestamp) - 60_000}.${signature}`)).toBeNull()
++    expect(decryptFormToken(`${timestamp}.wrong`)).toBeNull()
++    expect(decryptFormToken("nonsense")).toBeNull()
++  })
++
+   it("hasValidMailServer returns true when MX records exist", async () => {
+     resolveMxMock.mockResolvedValue([{ exchange: "mx1.example", priority: 10 }])
+     const ok = await hasValidMailServer("user@example.com")
+diff --git a/api/_server/lib/helpers.ts b/api/_server/lib/helpers.ts
+index 8dc942c..088f85b 100644
+--- a/api/_server/lib/helpers.ts
++++ b/api/_server/lib/helpers.ts
+@@ -1,5 +1,5 @@
+ import crypto from "crypto"
+-import { ALGORITHM, ENCRYPTION_KEY } from "../lib/constants.js"
++import { ENCRYPTION_SECRET } from "../infrastructure/honeypot.js"
+ import dns from "dns/promises"
+ 
+ // Helper to escape dangerous characters and prevent HTML/XSS injection in emails
+@@ -13,28 +13,28 @@ export function sanitizeInput(str: string): string {
+     .replace(/\//g, "&#x2F;")
+ }
+ 
++// The token is a timestamp plus an HMAC, so it can be read but not altered.
++function signTimestamp(timestamp: string): string {
++  if (!ENCRYPTION_SECRET) throw new Error("ENCRYPTION_SECRET is not set")
++  return crypto
++    .createHmac("sha256", ENCRYPTION_SECRET)
++    .update(`form:${timestamp}`)
++    .digest("base64url")
++}
++
+ export function generateFormToken(): string {
+-  const iv = crypto.randomBytes(16)
+-  const cipher = crypto.createCipheriv(ALGORITHM, ENCRYPTION_KEY, iv)
+   const timestamp = Date.now().toString()
+-  let encrypted = cipher.update(timestamp, "utf8", "hex")
+-  encrypted += cipher.final("hex")
+-  return `${iv.toString("hex")}:${encrypted}`
++  return `${timestamp}.${signTimestamp(timestamp)}`
+ }
+ 
+ export function decryptFormToken(token: string): number | null {
+-  try {
+-    const [ivHex, encryptedHex] = token.split(":")
+-    if (!ivHex || !encryptedHex) return null
+-    
+-    const iv = Buffer.from(ivHex, "hex")
+-    const decipher = crypto.createDecipheriv(ALGORITHM, ENCRYPTION_KEY, iv)
+-    let decrypted = decipher.update(encryptedHex, "hex", "utf8")
+-    decrypted += decipher.final("utf8")
+-    return parseInt(decrypted, 10)
+-  } catch (err) {
+-    return null
+-  }
++  const [timestamp, signature, extra] = token.split(".")
++  if (!timestamp || !signature || extra !== undefined) return null
++
++  const given = Buffer.from(signature)
++  const expected = Buffer.from(signTimestamp(timestamp))
++  if (given.length !== expected.length) return null
++  return crypto.timingSafeEqual(given, expected) ? Number(timestamp) : null
+ }
+ 
+ // 1. Helper function to check if the email provider actually exists
+diff --git a/api/contact.ts b/api/contact.ts
+index 3282dc3..99c6b8f 100644
+--- a/api/contact.ts
++++ b/api/contact.ts
+@@ -1,5 +1,7 @@
+ import type { VercelRequest, VercelResponse } from "@vercel/node"
+ import { z } from "zod"
++import { Ratelimit } from "@upstash/ratelimit"
++import { Redis } from "@upstash/redis"
+ import {
+   generateFormToken,
+   decryptFormToken,
+@@ -10,6 +12,27 @@ import { contactSchema } from "./_server/resend/schema.js"
+ import { hasMailServer, isDisposable, isSyntaxValid } from "./_server/resend/validators.js"
+ import { sendContactEmail } from "./_server/resend/mailer.js"
+ 
++const limiter =
++  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
++    ? new Ratelimit({
++        redis: Redis.fromEnv(),
++        limiter: Ratelimit.slidingWindow(5, "10 m"),
++        prefix: "green-impact:contact",
++      })
++    : null
++
++// Lets the message through if Upstash is missing or down, so real people are not locked out.
++async function tooMany(req: VercelRequest): Promise<boolean> {
++  if (!limiter) return false
++  const ip = String(req.headers["x-forwarded-for"] ?? "unknown").split(",")[0].trim()
++  try {
++    return !(await limiter.limit(ip)).success
++  } catch (error) {
++    console.error("Contact rate limit unavailable:", error)
++    return false
++  }
++}
++
+ export default async function handler(req: VercelRequest, res: VercelResponse) {
+   if (req.method === "GET") {
+     const token = generateFormToken()
+@@ -20,6 +43,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
+     return res.status(405).json({ error: "Method not allowed" })
+   }
+ 
++  if (await tooMany(req)) {
++    return res
++      .status(429)
++      .json({ error: "Too many messages. Please try again in a few minutes." })
++  }
++
+   try {
+     const parsedBody = contactSchema.safeParse(req.body)
+ 
+@@ -115,17 +144,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
+ 
+     if (error) {
+       console.error("Resend Error:", error)
+-      return res
+-        .status(500)
+-        .json({ error: "Failed to send email", details: error })
++      return res.status(500).json({ error: "Failed to send email" })
+     }
+ 
+     return res.status(200).json({ success: true, id: data?.id })
+   } catch (error: any) {
+     console.error("Contact Form Exception:", error.message || error)
+-    return res.status(500).json({
+-      error: "Internal server error",
+-      message: error.message,
+-    })
++    return res.status(500).json({ error: "Internal server error" })
+   }
+ }

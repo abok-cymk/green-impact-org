@@ -43,6 +43,13 @@ describe("helpers", () => {
     expect(Date.now() - (ts as number)).toBeLessThan(10_000) // 10s tolerance
   })
 
+  it("decryptFormToken rejects an altered or malformed token", () => {
+    const [timestamp, signature] = generateFormToken().split(".")
+    expect(decryptFormToken(`${Number(timestamp) - 60_000}.${signature}`)).toBeNull()
+    expect(decryptFormToken(`${timestamp}.wrong`)).toBeNull()
+    expect(decryptFormToken("nonsense")).toBeNull()
+  })
+
   it("hasValidMailServer returns true when MX records exist", async () => {
     resolveMxMock.mockResolvedValue([{ exchange: "mx1.example", priority: 10 }])
     const ok = await hasValidMailServer("user@example.com")
