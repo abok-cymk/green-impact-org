@@ -21,7 +21,8 @@ export async function sendReviewEmail(t: {
     <p><a href="${esc(link)}">Open review page</a> (valid for 7 days)</p>`;
 
   try {
-    await fetch('https://api.resend.com/emails', {
+    const r = await fetch('https://api.resend.com/emails', {
+      signal: AbortSignal.timeout(5_000),
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -31,5 +32,9 @@ export async function sendReviewEmail(t: {
         html,
       }),
     });
-  } catch { /* the row is already saved; the moderator can still find it */ }
+    if (!r.ok) console.error('Review email failed', r.status, t.id);
+  } catch (e) {
+    // The row is already saved, so the submission still succeeds.
+    console.error('Review email failed', t.id, e instanceof Error ? e.message : e);
+  }
 }
