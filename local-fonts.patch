@@ -1,0 +1,243 @@
+diff --git a/apps/blog/astro.config.mjs b/apps/blog/astro.config.mjs
+index 9b3419d..348dfc0 100644
+--- a/apps/blog/astro.config.mjs
++++ b/apps/blog/astro.config.mjs
+@@ -9,6 +9,23 @@ import vercel from '@astrojs/vercel';
+ 
+ try { process.loadEnvFile(); } catch {}
+ 
++function localFont(name, cssVariable, fallback, weight, styles) {
++  const id = name.toLowerCase().replaceAll(' ', '-');
++  return {
++    provider: fontProviders.local(),
++    name,
++    cssVariable,
++    fallbacks: [fallback],
++    options: {
++      variants: styles.map((style) => ({
++        src: [`@fontsource-variable/${id}/files/${id}-latin-wght-${style}.woff2`],
++        weight,
++        style,
++      })),
++    },
++  };
++}
++
+ // https://astro.build/config
+ export default defineConfig({
+   site: 'https://blog.greenimpactinnovators.works',
+@@ -16,30 +33,11 @@ export default defineConfig({
+   integrations: [mdx(), sitemap(), react()],
+     vite: { ssr: { noExternal: ['@gii/core'] } },
+ 
++  // Font files come from the @fontsource-variable packages, so builds need no font CDN
+   fonts: [
+-      {
+-          provider: fontProviders.local(),
+-          name: 'Atkinson',
+-          cssVariable: '--font-atkinson',
+-          fallbacks: ['sans-serif'],
+-          options: {
+-              variants: [
+-                  {
+-                      src: ['./src/assets/fonts/atkinson-regular.woff'],
+-                      weight: 400,
+-                      style: 'normal',
+-                      display: 'swap',
+-                  },
+-                  {
+-                      src: ['./src/assets/fonts/atkinson-bold.woff'],
+-                      weight: 700,
+-                      style: 'normal',
+-                      display: 'swap',
+-                  },
+-              ],
+-          },
+-      },
+-	],
++    localFont('Inter', '--font-inter', 'sans-serif', '100 900', ['normal', 'italic']),
++    localFont('Playfair Display', '--font-playfair', 'serif', '400 900', ['normal']),
++  ],
+ 
+   adapter: vercel({
+     webAnalytics: {
+diff --git a/apps/blog/src/components/BaseHead.astro b/apps/blog/src/components/BaseHead.astro
+index 86d1ece..4a8d677 100644
+--- a/apps/blog/src/components/BaseHead.astro
++++ b/apps/blog/src/components/BaseHead.astro
+@@ -32,7 +32,8 @@ const { title, description, image = FallbackImage } = Astro.props;
+ />
+ <meta name="generator" content={Astro.generator} />
+ 
+-<Font cssVariable="--font-atkinson" preload />
++<Font cssVariable="--font-inter" preload={[{ style: 'normal' }]} />
++<Font cssVariable="--font-playfair" />
+ 
+ <!-- Canonical URL -->
+ <link rel="canonical" href={canonicalURL} />
+diff --git a/apps/blog/src/styles/global.css b/apps/blog/src/styles/global.css
+index 8d0e05f..35a323a 100644
+--- a/apps/blog/src/styles/global.css
++++ b/apps/blog/src/styles/global.css
+@@ -17,7 +17,7 @@
+ 		0 16px 32px rgba(var(--gray), 33%);
+ }
+ body {
+-	font-family: var(--font-atkinson);
++	font-family: var(--font-inter);
+ 	margin: 0;
+ 	padding: 0;
+ 	text-align: left;
+@@ -41,6 +41,7 @@ h3,
+ h4,
+ h5,
+ h6 {
++	font-family: var(--font-playfair);
+ 	margin: 0 0 0.5rem 0;
+ 	color: rgb(var(--black));
+ 	line-height: 1.2;
+diff --git a/index.html b/index.html
+index d9191a1..28466d7 100644
+--- a/index.html
++++ b/index.html
+@@ -29,10 +29,6 @@
+     <!-- Favicon -->
+     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+     
+-    <!-- Fonts -->
+-    <link rel="preconnect" href="https://fonts.googleapis.com">
+-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+   </head>
+   <body>
+     <div id="root"></div>
+diff --git a/src/components/layout/Footer.tsx b/src/components/layout/Footer.tsx
+index c960c68..0ce5588 100644
+--- a/src/components/layout/Footer.tsx
++++ b/src/components/layout/Footer.tsx
+@@ -28,7 +28,7 @@ export function Footer() {
+             aria-hidden="true"
+             role="presentation"
+             translate="no"
+-            className="block w-full whitespace-nowrap font-sans text-[7.9cqw] leading-none font-black tracking-[-0.07em] text-brand-green"
++            className="block w-full whitespace-nowrap font-sans text-[7.9cqw] leading-none font-bold tracking-[-0.07em] text-brand-green"
+           >
+             {still}
+             {dropping.map((letter, i) => (
+diff --git a/src/fonts.ts b/src/fonts.ts
+new file mode 100644
+index 0000000..b26e05a
+--- /dev/null
++++ b/src/fonts.ts
+@@ -0,0 +1,3 @@
++// Self-hosted fonts. A browser downloads a file only when text on the page uses it.
++import "@fontsource-variable/inter"
++import "@fontsource-variable/playfair-display"
+diff --git a/src/index.css b/src/index.css
+index 08aaf17..c883d7f 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -54,8 +54,8 @@
+   --color-surface: #ffffff;
+ 
+   /* Typography */
+-  --font-sans: "Inter", system-ui, sans-serif;
+-  --font-display: "Playfair Display", serif;
++  --font-sans: "Inter Variable", system-ui, sans-serif;
++  --font-display: "Playfair Display Variable", Georgia, serif;
+ 
+   --animate-marquee: marquee 100s linear infinite;
+   --animate-marquee-reverse: marquee-reverse 100s linear infinite;
+diff --git a/src/main.tsx b/src/main.tsx
+index 09991de..0606c4d 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -1,6 +1,7 @@
+ import { StrictMode } from "react"
+ import { createRoot } from "react-dom/client"
+ 
++import "./fonts"
+ import "./index.css"
+ import App from "./App.tsx"
+ 
+diff --git a/src/pages/OurTeam.tsx b/src/pages/OurTeam.tsx
+index c11ba50..aba5c78 100644
+--- a/src/pages/OurTeam.tsx
++++ b/src/pages/OurTeam.tsx
+@@ -1,3 +1,6 @@
++import "@fontsource-variable/dancing-script"
++import "@fontsource-variable/fraunces/opsz.css"
++import "@fontsource-variable/pixelify-sans"
+ import { useEffect, useRef, useState } from "react"
+ import { useSearchParams } from "react-router-dom"
+ import { Skeleton } from "@/components/ui/skeleton"
+@@ -134,11 +137,6 @@ export default function OurTeam() {
+ 
+   return (
+     <>
+-      <link
+-        rel="stylesheet"
+-        precedence="default"
+-        href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Fraunces:opsz,wght@9..144,900&family=Pixelify+Sans:wght@600&display=swap"
+-      />
+       <section className="team-hero md:mt-25 max-sm:-mt-8">
+         <div className="team-cards">
+           {slots.map(([x, y, w, r], i) => {
+diff --git a/src/pages/our-team.css b/src/pages/our-team.css
+index 9d76c05..a9b29fd 100644
+--- a/src/pages/our-team.css
++++ b/src/pages/our-team.css
+@@ -4,9 +4,9 @@
+   width: min(32rem, 90%); text-align: center; }
+ .team-word-area { height: 6rem; display: grid; place-items: center; }
+ .team-word { border: 1px solid #4f772d66; padding: 0 .6rem; line-height: 1.4; font-size: clamp(2.5rem, 6vw, 4rem); }
+-.team-word-0 { font-family: "Dancing Script", cursive; color: #4f772d; }
+-.team-word-1 { font-family: Fraunces, serif; font-weight: 900; color: #1a4d2e; }
+-.team-word-2 { font-family: "Pixelify Sans", monospace; color: #9a6b00; }
++.team-word-0 { font-family: "Dancing Script Variable", cursive; color: #4f772d; }
++.team-word-1 { font-family: "Fraunces Variable", serif; font-weight: 900; color: #1a4d2e; }
++.team-word-2 { font-family: "Pixelify Sans Variable", monospace; color: #9a6b00; }
+ .team-card { position: absolute; aspect-ratio: 4/5; border-radius: 1rem; overflow: hidden; box-shadow: 0 18px 30px #1a4d2e33;
+   animation: team-float 6s ease-in-out infinite; }
+ .team-card img { width: 100%; height: 100%; object-fit: cover; object-position: 75% 50%; }
+diff --git a/vite.config.ts b/vite.config.ts
+index 521c179..7d48bd3 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -1,12 +1,34 @@
+ import path from "path"
+ import tailwindcss from "@tailwindcss/vite"
+ import react from "@vitejs/plugin-react"
+-import { defineConfig } from "vite"
++import { defineConfig, type Plugin } from "vite"
++
++// Preload only the body font; it is on every first screen.
++const preloadFonts = (): Plugin => ({
++  name: "preload-fonts",
++  transformIndexHtml: {
++    order: "post",
++    handler: (_html, ctx) =>
++      Object.keys(ctx.bundle ?? {})
++        .filter((file) => /inter-latin-wght-normal.*\.woff2$/.test(file))
++        .map((file) => ({
++          tag: "link",
++          attrs: {
++            rel: "preload",
++            href: `/${file}`,
++            as: "font",
++            type: "font/woff2",
++            crossorigin: "",
++          },
++          injectTo: "head",
++        })),
++  },
++})
+ 
+ // https://vite.dev/config/
+ export default defineConfig({
+   base: "/", // Crucial: forces absolute path resolution through the Vercel proxy
+-  plugins: [react(), tailwindcss()],
++  plugins: [react(), tailwindcss(), preloadFonts()],
+   resolve: {
+     alias: {
+       // Use import.meta.dirname instead of __dirname
